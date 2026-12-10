@@ -40,7 +40,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
     name: "Marvel Rivals Team-Ups — Season 11.5",
     alternateName: "RivalsTeamups.com",
     url: "https://rivalsteamups.com",
-    description: "Season 11.5 Marvel Rivals Team-Up community voting with Dracula, Team-Up results, hero watch pages, rank breakdowns, and player insights.",
+    description: "Season 11.5 Marvel Rivals Team-Up community voting with Dracula, Team-Up results, hero watch pages, rank filters, and player insights.",
     dateModified: "2026-12-09",
   };
   return (

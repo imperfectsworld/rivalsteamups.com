@@ -19,7 +19,7 @@ const es: Record<string, string> = {
   "BACK TO TOP": "VOLVER ARRIBA", "BACK TO DIRECTORY": "VOLVER AL DIRECTORIO", "DIRECTORY": "DIRECTORIO",
   "SEASON 11 · HERO INTELLIGENCE": "TEMPORADA 11 · ANÁLISIS DEL HÉROE", "SEASON 11 · HERO WATCH PAGE": "TEMPORADA 11 · PÁGINA DE VIDEO", "TOTAL VOTES": "VOTOS TOTALES",
   "COMMUNITY LEADER": "LÍDER DE LA COMUNIDAD", "LEAD MARGIN": "VENTAJA", "Team-Up totals": "Totales de Team-Up",
-  "Detailed rank breakdown": "Desglose detallado por rango", "Community insights": "Opiniones de la comunidad",
+  "Community insights": "Opiniones de la comunidad",
   "EXPLORE THE ROSTER": "EXPLORA EL PLANTEL", "DISPLAY NAME": "NOMBRE", "YOUR RANK": "TU RANGO", "YOUR INSIGHT": "TU OPINIÓN",
   "POST INSIGHT": "PUBLICAR OPINIÓN", "VOTE LOCKED IN": "VOTO CONFIRMADO", "Vote counted": "Voto registrado",
   "VOTE RECORDED": "VOTO REGISTRADO", "ONE LAST STEP": "UN ÚLTIMO PASO", "What rank are you?": "¿Cuál es tu rango?",

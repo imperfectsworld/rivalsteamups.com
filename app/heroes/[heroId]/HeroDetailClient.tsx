@@ -419,24 +419,6 @@ export default function HeroDetailClient({ hero, locale = "en", initialView }: {
             </article>) : <p className="empty-insights">No insights yet. Be the first to explain your vote.</p>}
           </div>
         </section>
-
-
-        <div className="detail-section-heading"><div><h2>{tx("Detailed rank breakdown")}</h2></div><p>{locale === "es" ? "Puntuación por rango competitivo." : (showingMatches ? "Match pick rates by competitive rank." : "Community vote shares by competitive rank.")}</p></div>
-        <div className="rank-breakdown">
-          {RANKS.map((rank) => {
-            const rankScores = heroScores?.[rank];
-            return <article key={rank}>
-              <div className="breakdown-rank"><img src={rankImages[rank]} alt="" /><strong>{tx(rank)}</strong></div>
-              <div className="breakdown-bars">
-                {hero.teamUpAbilities.map((ability, index) => <div className={rankScores ? "" : "is-empty"} key={ability.id}>
-                  <span><b>{localizedAbility(ability).name}</b><em>{rankScores ? rankScores[index] + "%" : "—"}</em></span>
-                  <i><b style={{ width: (rankScores?.[index] ?? 0) + "%" }} /></i>
-                </div>)}
-              </div>
-            </article>;
-          })}
-        </div>
-
       </section>
       <footer className="detail-legal-footer"><span>RIVALS TEAM-UPS // SEASON 11.5 // {platform.toUpperCase()}</span><nav className="legal-links"><a href="/season-11.5-team-up-changes">S11.5 CHANGES</a><a href="https://buymeacoffee.com/neckbearddt" target="_blank" rel="noreferrer">{locale === "es" ? "DONAR" : "DONATE"}</a><a href="mailto:neckbearddev@gmail.com?subject=Rivals%20Team-Ups%20Feature%20Request">{locale === "es" ? "SOLICITAR FUNCIÓN" : "REQUEST FEATURE"}</a><a href={path("/about")}>{locale === "es" ? "ACERCA DE" : "ABOUT"}</a><a href="/contact">CONTACT</a><a href="/privacy-policy">PRIVACY</a></nav><a href="/">DIRECTORY</a></footer>
       {pendingAbility && <div className="vote-modal-backdrop" role="presentation" onMouseDown={() => setPendingAbility(null)}>

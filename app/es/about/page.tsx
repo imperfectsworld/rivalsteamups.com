@@ -19,7 +19,7 @@ export default function AboutPageEs() {
     <p>Datos de partidas muestra la proporción de partidas registradas para cada Team-Up en la captura de la Temporada {matchSource.season} de <a href={matchSource.url}>Rivals Data</a>. Votos de la comunidad muestra la proporción de votos registrados en este sitio. Un guion indica que faltan resultados en la vista seleccionada.</p>
     <p>PC y consola se calculan por separado. Los datos de partidas se usan cuando las dos habilidades coinciden con el directorio actual y el rango está disponible. Rivals Data agrupa los roles de Deadpool. El filtro de 30 días limita los votos que se incluyen en la puntuación. La captura de partidas conserva su temporada y fecha originales.</p>
     <h2>Información y páginas de video</h2>
-    <p>Los nombres y descripciones resumen la información de las habilidades dentro del juego. Cada página de héroe funciona como una página de video dedicada: primero presenta una guía destacada y luego los resultados en vivo, el desglose por rango y las opiniones de jugadores para ese héroe.</p>
+    <p>Los nombres y descripciones resumen la información de las habilidades dentro del juego. Cada página de héroe funciona como una página de video dedicada: primero presenta una guía destacada y luego los resultados filtrados por rango y las opiniones de jugadores para ese héroe.</p>
     <h2>Estándares editoriales</h2>
     <p>Las dos vistas muestran selecciones en partidas y votos de la comunidad. Las descripciones de habilidades resumen sus efectos en el juego y las opiniones provienen de los jugadores.</p>
     <p>Los videos de creadores complementan los votos, el análisis y los desgloses por rango del sitio; no los sustituyen. Ningún creador paga para recibir un veredicto favorable.</p>
