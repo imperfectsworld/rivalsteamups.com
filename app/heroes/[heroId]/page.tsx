@@ -49,13 +49,13 @@ export default async function HeroDetailPage({ params }: { params: Promise<{ her
   const structuredData = {
     "@context": "https://schema.org",
     "@type": "Dataset",
-    name: `${hero.name} Marvel Rivals Team-Up match pick rates`,
-    description: `Rivals Data Season 11 match pick rates for PC across all ranks comparing ${hero.teamUpAbilities[0].name} and ${hero.teamUpAbilities[1].name} for ${hero.name}.`,
+    name: `${hero.name} Marvel Rivals Team-Up community vote results`,
+    description: `Community vote results for PC across all ranks comparing ${hero.teamUpAbilities[0].name} and ${hero.teamUpAbilities[1].name} for ${hero.name}.`,
     url: `https://rivalsteamups.com/heroes/${hero.id}`,
     creator: { "@type": "Organization", name: "Rivals Team-Up Meta", url: "https://rivalsteamups.com" },
     isAccessibleForFree: true,
-    dateModified: "2026-12-09",
-    measurementTechnique: "Share of tracked picks for each Team-Up in the Rivals Data snapshot.",
+    dateModified: "2026-12-10",
+    measurementTechnique: "Share of community votes cast for each Team-Up on Rivals Team-Ups.",
     variableMeasured: scores ? hero.teamUpAbilities.map((ability, index) => ({ "@type": "PropertyValue", name: ability.name, value: scores[index], unitText: "percent" })) : [],
     keywords: ["Marvel Rivals", hero.name, hero.role, "Team-Up abilities", "community voting"],
   };

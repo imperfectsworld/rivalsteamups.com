@@ -16,7 +16,7 @@ export default function AboutPage() {
     <h2>How community voting works</h2>
     <p>Each hero presents two Team-Up options. A visitor chooses one option and identifies their competitive rank and platform. Results can then be filtered by PC or console, competitive rank, and the available result window. A random device identifier is used to enforce one vote per hero within a 24-hour period. The site does not require an account or collect a voter&apos;s real name.</p>
     <h2>How to interpret the results</h2>
-    <p>Match Stats shows the share of tracked matches for each Team-Up in the <a href={matchSource.url}>Rivals Data</a> Season {matchSource.season} snapshot. Community Votes shows the share of votes cast on this site. A dash indicates missing results for the selected view.</p>
+    <p>Community Votes shows the share of votes cast on this site. Rivals Data Match Picks shows how often each Team-Up was selected in matches tracked by <a href={matchSource.url}>Rivals Data</a> during Season {matchSource.season}. A dash indicates missing results for the selected view.</p>
     <p>PC and console are calculated independently. Match data is used when the bracket is available and both Team-Ups match the current directory. Rivals Data combines Deadpool’s roles. The 30-day filter limits the community votes used in the score. The match snapshot keeps its original season and date.</p>
     <h2>Ability information and watch pages</h2>
     <p>Ability names and effect descriptions summarize in-game Team-Up information. Each hero page is designed as a dedicated watch page: its featured video is the primary content, followed by rank-filtered Team-Up results and player-written insights for that same hero.</p>

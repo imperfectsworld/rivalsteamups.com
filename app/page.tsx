@@ -1,5 +1,6 @@
 import Home from "./HomeClient";
 import { getTeamUpResults } from "./results-data";
+import { getTotalCommunityVotes } from "./vote-data";
 import heroesJson from "@/src/data/heroes.json";
 import { type HeroesData } from "@/src/types";
 
@@ -8,17 +9,17 @@ export const revalidate = 0;
 export const fetchCache = "force-no-store";
 
 export default async function Page() {
-  const initialResults = await getTeamUpResults();
+  const [initialResults, initialTotalVotes] = await Promise.all([getTeamUpResults(), getTotalCommunityVotes()]);
   const heroes = (heroesJson as HeroesData).heroes;
   const resultsData = {
     "@context": "https://schema.org",
     "@type": "Dataset",
-    name: "Marvel Rivals Team-Up match pick rates",
-    description: "Rivals Data Season 11 match pick rates for PC across all ranks.",
+    name: "Marvel Rivals Team-Up community vote results",
+    description: "Community votes cast on Rivals Team-Ups for PC across all ranks.",
     url: "https://rivalsteamups.com/",
-    dateModified: "2026-12-09",
+    dateModified: "2026-12-10",
     creator: { "@type": "Person", name: "DeAngelo Robinson" },
-    measurementTechnique: "Share of tracked picks for each Team-Up in the Rivals Data snapshot.",
+    measurementTechnique: "Share of community votes cast for each Team-Up on Rivals Team-Ups.",
     variableMeasured: heroes.flatMap((hero) => hero.teamUpAbilities.flatMap((ability, index) => initialResults[hero.id]?.["All Ranks"] ? [{
       "@type": "PropertyValue",
       name: `${hero.name} — ${ability.name}`,
@@ -29,6 +30,6 @@ export default async function Page() {
   };
   return <>
     <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(resultsData).replace(/</g, "\\u003c") }} />
-    <Home initialResults={initialResults} />
+    <Home initialResults={initialResults} initialTotalVotes={initialTotalVotes} />
   </>;
 }

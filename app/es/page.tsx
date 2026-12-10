@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Home from "../HomeClient";
 import { getTeamUpResults } from "../results-data";
+import { getTotalCommunityVotes } from "../vote-data";
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 export const metadata: Metadata = {
@@ -9,6 +10,6 @@ export const metadata: Metadata = {
   alternates: { canonical: "/es", languages: { "en": "/", "es": "/es", "x-default": "/" } },
 };
 export default async function SpanishHome() {
-  const initialResults = await getTeamUpResults();
-  return <Home locale="es" initialResults={initialResults} />;
+  const [initialResults, initialTotalVotes] = await Promise.all([getTeamUpResults(), getTotalCommunityVotes()]);
+  return <Home locale="es" initialResults={initialResults} initialTotalVotes={initialTotalVotes} />;
 }

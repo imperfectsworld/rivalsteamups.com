@@ -4124,8 +4124,36 @@ body{background:var(--s105-bg);color:var(--s105-text)}
   line-height: 1;
 }
 
-.match-source {
-  margin: 10px 0;
+.topbar:has(> .home-vote-counter) {
+  gap: clamp(10px, 1.6vw, 22px);
+}
+
+.home-vote-counter {
+  display: grid;
+  flex: 0 0 auto;
+  justify-items: end;
+  gap: 3px;
+  color: var(--s105-muted);
+}
+
+.home-vote-counter strong {
+  color: var(--s105-cyan);
+  font: 800 19px/1 var(--font-geist-sans);
+  font-variant-numeric: tabular-nums;
+}
+
+.home-vote-counter span {
+  font: 750 9px/1.2 var(--font-geist-mono);
+  white-space: nowrap;
+}
+
+.season-announcement > .home-vote-counter {
+  display: none;
+}
+
+.match-source,
+.detail-copy > p.match-source:not(.eyebrow) {
+  margin: 0 0 10px;
   color: #a9b8ca;
   font-size: 12px;
   line-height: 1.5;
@@ -4169,6 +4197,64 @@ body{background:var(--s105-bg);color:var(--s105-text)}
 @media (width > 980px) {
   .directory-toolbar--matches {
     grid-template-columns: auto auto minmax(150px, 1fr) auto;
+  }
+}
+
+@media (width <= 940px) {
+  .topbar:has(> .home-vote-counter) {
+    gap: 8px;
+  }
+
+  .topbar > .home-vote-counter {
+    display: none;
+  }
+
+  .season-announcement--home {
+    justify-content: space-between;
+    gap: 8px;
+    text-align: start;
+  }
+
+  .season-announcement--home > strong {
+    text-align: start;
+  }
+
+  .season-announcement > .home-vote-counter {
+    display: grid;
+    letter-spacing: 0;
+  }
+
+  .home-vote-counter strong {
+    font-size: 15px;
+  }
+
+  .home-vote-counter span {
+    font-size: 8px;
+  }
+}
+
+@media (760px < width <= 940px) {
+  .topbar:has(> .home-vote-counter) .role-nav a {
+    padding-inline: 8px;
+  }
+}
+
+@media (width <= 380px) {
+  .season-announcement--home > a {
+    flex-shrink: 1;
+  }
+
+  .topbar:has(> .home-vote-counter) {
+    gap: 6px;
+    padding-inline: 8px;
+  }
+
+  .topbar:has(> .home-vote-counter) .brand > span:last-child {
+    display: none;
+  }
+
+  .topbar:has(> .home-vote-counter) :is(.mobile-nav-donate, .mobile-nav-request) {
+    padding-inline: 6px;
   }
 }
 

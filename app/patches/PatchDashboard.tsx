@@ -3,18 +3,28 @@
 import { useState } from "react";
 import heroesJson from "@/src/data/heroes.json";
 import type { HeroesData } from "@/src/types";
-import { leaderIndex, type ResultMode, type ResultPlatform, type ResultWindow, type TeamUpResults } from "@/src/teamup-results";
+import { defaultResultMode, leaderIndex, type ResultMode, type ResultPlatform, type ResultWindow, type TeamUpResults } from "@/src/teamup-results";
 import { ResultModeSwitch, TeamUpScoreNote } from "../TeamUpScoreNote";
 import { useTeamUpResults } from "../useTeamUpResults";
 
 const heroes = (heroesJson as HeroesData).heroes;
 
-export default function PatchDashboard({ pc, console }: { pc: TeamUpResults; console: TeamUpResults }) {
+export default function PatchDashboard({ communityPc, communityConsole, matchPc, matchConsole }: {
+  communityPc: TeamUpResults;
+  communityConsole: TeamUpResults;
+  matchPc: TeamUpResults;
+  matchConsole: TeamUpResults;
+}) {
   const [platform, setPlatform] = useState<ResultPlatform>("PC");
   const [window, setWindow] = useState<ResultWindow>("all");
-  const [mode, setMode] = useState<ResultMode>("matches");
+  const [mode, setMode] = useState<ResultMode>(defaultResultMode);
   const showingMatches = mode === "matches";
-  const { results } = useTeamUpResults({ "matches:PC:all": { results: pc }, "matches:Console:all": { results: console } }, platform, showingMatches ? "all" : window, mode);
+  const { results } = useTeamUpResults({
+    "community:PC:all": { results: communityPc },
+    "community:Console:all": { results: communityConsole },
+    "matches:PC:all": { results: matchPc },
+    "matches:Console:all": { results: matchConsole },
+  }, platform, showingMatches ? "all" : window, mode);
 
   const rows = heroes.map((hero) => {
     const scores = results?.[hero.id]?.["All Ranks"];
@@ -26,8 +36,8 @@ export default function PatchDashboard({ pc, console }: { pc: TeamUpResults; con
   const strongest = scored.find(({ leader }) => leader);
   const closest = scored.at(-1);
   const platformSplit = heroes.map((hero) => {
-    const pcScores = pc[hero.id]?.["All Ranks"];
-    const consoleScores = console[hero.id]?.["All Ranks"];
+    const pcScores = matchPc[hero.id]?.["All Ranks"];
+    const consoleScores = matchConsole[hero.id]?.["All Ranks"];
     const gap = pcScores && consoleScores ? Math.abs(pcScores[0] - consoleScores[0]) : -1;
     return { hero, gap };
   }).sort((a, b) => b.gap - a.gap)[0];

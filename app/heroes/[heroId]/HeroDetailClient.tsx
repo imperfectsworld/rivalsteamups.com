@@ -6,7 +6,7 @@ import heroesEsJson from "@/src/data/heroes-es.json";
 import heroGuidesJson from "@/src/data/hero-guides.json";
 import { RANKS, type Hero, type HeroesData, type PlayerRank, type TeamUpAbility } from "@/src/types";
 import { localePath, translate, type SiteLocale } from "@/src/i18n";
-import { isMatchRank, isResultRank, leaderIndex, matchSource, resultRanks, type ResultPlatform as Platform, type ResultRank, type ResultMode, type ResultWindow, type TeamUpResultView } from "@/src/teamup-results";
+import { defaultResultMode, isMatchRank, isResultRank, leaderIndex, matchSource, resultRanks, type ResultPlatform as Platform, type ResultRank, type ResultMode, type ResultWindow, type TeamUpResultView } from "@/src/teamup-results";
 import { useTeamUpResults } from "../../useTeamUpResults";
 import { ResultModeSwitch, TeamUpScoreNote } from "../../TeamUpScoreNote";
 import { portraitsWithSidePadding } from "@/src/hero-portraits";
@@ -125,7 +125,7 @@ export default function HeroDetailClient({ hero, locale = "en", initialView }: {
     },
   } : null;
   const [selectedRank, setSelectedRank] = useState<ResultRank>("All Ranks");
-  const [preferredMode, setMode] = useState<ResultMode>("matches");
+  const [preferredMode, setMode] = useState<ResultMode>(defaultResultMode);
   const [resultWindow, setResultWindow] = useState<ResultWindow>("all");
   const [insights, setInsights] = useState<Insight[]>([]);
   const [insightName, setInsightName] = useState("");
@@ -144,7 +144,7 @@ export default function HeroDetailClient({ hero, locale = "en", initialView }: {
   const matchAvailable = isMatchRank(selectedRank);
   const mode = matchAvailable ? preferredMode : "community";
   const showingMatches = mode === "matches";
-  const { results, sampleTotals, refresh } = useTeamUpResults({ "matches:PC:all": initialView }, platform, showingMatches ? "all" : resultWindow, mode, hero.id);
+  const { results, sampleTotals, refresh } = useTeamUpResults({ "community:PC:all": initialView }, platform, showingMatches ? "all" : resultWindow, mode, hero.id);
   const leaderLabel = showingMatches ? (locale === "es" ? "MÁS POPULAR" : "MOST POPULAR") : tx("COMMUNITY CHOICE");
   const directoryPath = path("/") + "?" + new URLSearchParams({ rank: selectedRank, platform, mode: preferredMode, window: resultWindow }) + "#hero-" + hero.id;
 
@@ -152,7 +152,7 @@ export default function HeroDetailClient({ hero, locale = "en", initialView }: {
     const params = new URLSearchParams(window.location.search);
     const linkedPlatform = params.get("platform");
     const linkedRank = params.get("rank");
-    if (params.get("mode") === "community") setMode("community");
+    if (params.get("mode") === "matches") setMode("matches");
     if (isResultRank(linkedRank)) setSelectedRank(linkedRank);
     if (params.get("window") === "recent") setResultWindow("recent");
     if (linkedPlatform === "PC" || linkedPlatform === "Console") setPlatform(linkedPlatform);
@@ -318,6 +318,7 @@ export default function HeroDetailClient({ hero, locale = "en", initialView }: {
           <h1><img className="mobile-detail-hero-icon" src={`/heroes/${hero.id}.webp`} alt="" />{localizedHeroName(hero)}</h1>
           <p>{locale === "es" ? `${featuredGuide ? `Mira la guía de ${localizedHeroName(hero)} y compara` : "Compara"} ${localizedAbility(hero.teamUpAbilities[0]).name} con ${localizedAbility(hero.teamUpAbilities[1]).name} y vota con la comunidad de la Temporada 11.5.` : <>{featuredGuide ? `Watch the ${hero.name} guide, then compare` : "Compare"} {hero.teamUpAbilities[0].name} with {hero.teamUpAbilities[1].name}, and vote with the Season 11.5 community.</>}</p>
           <ResultModeSwitch mode={mode} onChange={setMode} matchAvailable={matchAvailable} locale={locale} />
+          <TeamUpScoreNote mode={mode} matchAvailable={matchAvailable} locale={locale} />
           <div className="detail-summary-grid detail-summary-grid--scores">
             <div><span>{leaderLabel}</span><strong>{leader?.name ?? (scores ? (locale === "es" ? "Empate" : "Tied") : "—")}</strong></div>
             <div>
@@ -360,7 +361,6 @@ export default function HeroDetailClient({ hero, locale = "en", initialView }: {
             </div>
           </div>
         </div>
-        <TeamUpScoreNote mode={mode} matchAvailable={matchAvailable} locale={locale} />
         <div className="detail-teamups">
           {hero.teamUpAbilities.map((ability, index) => {
             const displayAbility = localizedAbility(ability);

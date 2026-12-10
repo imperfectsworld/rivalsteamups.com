@@ -4,6 +4,7 @@ import { teamUpVoteActivity, teamUpVotes } from "@/db/schema";
 import heroesJson from "@/src/data/heroes.json";
 import { RANKS, type HeroesData, type PlayerRank } from "@/src/types";
 import { getActiveEra, isDeviceBlocked } from "@/db/community-admin";
+import { getTotalCommunityVotes } from "../../vote-data";
 
 type VotePayload = {
   voterId?: string;
@@ -80,7 +81,7 @@ export async function POST(request: Request) {
 
     await db.insert(teamUpVoteActivity).values({ voterId, ipHash, heroId, abilityId });
 
-    return Response.json({ ok: true });
+    return Response.json({ ok: true, totalCommunityVotes: await getTotalCommunityVotes() });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Unable to save vote";
     return Response.json({ error: message }, { status: 500 });

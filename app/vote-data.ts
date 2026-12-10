@@ -5,6 +5,16 @@ import { teamUpVotes } from "@/db/schema";
 export type VoteRow = { abilityId: string; rank: string; total: number };
 export type GroupedVotes = Record<string, Record<string, number>>;
 
+export async function getTotalCommunityVotes(): Promise<number | undefined> {
+  try {
+    const [row] = await getDb().select({ total: count() }).from(teamUpVotes);
+    return row.total;
+  } catch {
+    // Local previews can run without the voting database.
+    return undefined;
+  }
+}
+
 export async function getVoteRows({
   season = "Season 10",
   patch = "S10 Launch",

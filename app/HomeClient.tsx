@@ -6,7 +6,7 @@ import heroesEsJson from "@/src/data/heroes-es.json";
 import { RANKS, type Hero, type HeroRole, type HeroesData, type PlayerRank, type TeamUpAbility } from "@/src/types";
 import { localePath, translate, type SiteLocale } from "@/src/i18n";
 import { season115Changes, season115ChangesPath } from "@/src/season-11-5";
-import { isMatchRank, isResultRank, leaderIndex, matchSource, resultRanks, type ResultPlatform as Platform, type ResultRank, type ResultMode, type ResultWindow, type TeamUpResults } from "@/src/teamup-results";
+import { defaultResultMode, isMatchRank, isResultRank, leaderIndex, matchSource, resultRanks, type ResultPlatform as Platform, type ResultRank, type ResultMode, type ResultWindow, type TeamUpResults } from "@/src/teamup-results";
 import { fetchTeamUpResults, useTeamUpResults } from "./useTeamUpResults";
 import { ResultModeSwitch, TeamUpScoreNote } from "./TeamUpScoreNote";
 
@@ -87,7 +87,7 @@ const anchorImage = (anchorPartner: string, enhanced = false) => {
   return anchor ? (enhanced ? lordImage(anchor.id) : heroImage(anchor.id)) : "/heroes/hulk.webp";
 };
 
-export default function Home({ roleFilter, locale = "en", initialResults }: { roleFilter?: HeroRole; locale?: SiteLocale; initialResults: TeamUpResults }) {
+export default function Home({ roleFilter, locale = "en", initialResults, initialTotalVotes }: { roleFilter?: HeroRole; locale?: SiteLocale; initialResults: TeamUpResults; initialTotalVotes?: number }) {
   const tx = (value: string) => translate(locale, value);
   const path = (value: string) => localePath(locale, value);
   const localizedHeroName = (hero: Hero) => locale === "es" ? (spanishHeroNames.get(hero.id) ?? hero.name) : hero.name;
@@ -105,7 +105,8 @@ export default function Home({ roleFilter, locale = "en", initialResults }: { ro
   const [voteCelebrating, setVoteCelebrating] = useState(false);
   const [shareStatus, setShareStatus] = useState("");
   const [votedHeroIds, setVotedHeroIds] = useState<string[]>([]);
-  const [preferredMode, setMode] = useState<ResultMode>("matches");
+  const [preferredMode, setMode] = useState<ResultMode>(defaultResultMode);
+  const [totalCommunityVotes, setTotalCommunityVotes] = useState(initialTotalVotes);
   const [resultWindow, setResultWindow] = useState<ResultWindow>("all");
   const [showMobileSearch, setShowMobileSearch] = useState(false);
   const [collapsedRoles, setCollapsedRoles] = useState<Record<HeroRole, boolean>>({ Vanguard: false, Duelist: false, Strategist: false });
@@ -119,14 +120,14 @@ export default function Home({ roleFilter, locale = "en", initialResults }: { ro
   const matchAvailable = isMatchRank(selectedRank);
   const mode = matchAvailable ? preferredMode : "community";
   const showingMatches = mode === "matches";
-  const { results, refresh } = useTeamUpResults({ "matches:PC:all": { results: initialResults } }, platform, showingMatches ? "all" : resultWindow, mode);
+  const { results, refresh } = useTeamUpResults({ "community:PC:all": { results: initialResults } }, platform, showingMatches ? "all" : resultWindow, mode);
   const visitCaptured = useRef(false);
   const visitToastShown = useRef(false);
   const headerRankMenuRef = useRef<HTMLDivElement>(null);
 
   function heroDetailsPath(heroId: string) {
     const href = path("/heroes/" + heroId);
-    if (selectedRank === "All Ranks" && platform === "PC" && showingMatches) return href;
+    if (selectedRank === "All Ranks" && platform === "PC" && preferredMode === defaultResultMode && resultWindow === "all") return href;
     return href + "?" + new URLSearchParams({ rank: selectedRank, platform, mode: preferredMode, window: resultWindow });
   }
 
@@ -153,7 +154,7 @@ export default function Home({ roleFilter, locale = "en", initialResults }: { ro
     const params = new URLSearchParams(window.location.search);
     const linkedRank = params.get("rank");
     const linkedPlatform = params.get("platform");
-    if (params.get("mode") === "community") setMode("community");
+    if (params.get("mode") === "matches") setMode("matches");
     if (isResultRank(linkedRank)) setSelectedRank(linkedRank);
     if (params.get("window") === "recent") setResultWindow("recent");
     if (linkedPlatform === "PC" || linkedPlatform === "Console") setPlatform(linkedPlatform);
@@ -329,10 +330,11 @@ export default function Home({ roleFilter, locale = "en", initialResults }: { ro
           platform: targetPlatform,
         }),
       });
+      const result = (await response.json().catch(() => null)) as { error?: string; totalCommunityVotes?: number } | null;
       if (!response.ok) {
-        const result = (await response.json().catch(() => null)) as { error?: string } | null;
         throw new Error(result?.error || "Vote could not be saved");
       }
+      if (typeof result?.totalCommunityVotes === "number") setTotalCommunityVotes(result.totalCommunityVotes);
       choosePlatform(targetPlatform);
       localStorage.setItem("rivals-vote-rank", rank);
       setVoteRank(rank);
@@ -477,11 +479,17 @@ export default function Home({ roleFilter, locale = "en", initialResults }: { ro
     focusHero(featuredHero);
   }
 
+  const voteCounter = !roleFilter && <div className="home-vote-counter">
+    <strong>{totalCommunityVotes?.toLocaleString(locale) ?? "—"}</strong>
+    <span>{locale === "es" ? "VOTOS DE LA COMUNIDAD" : "COMMUNITY VOTES"}</span>
+  </div>;
+
   return (
     <main className="app-shell" id="top">
-      <aside className="season-announcement" aria-label={locale === "es" ? "Anuncio de la Temporada 11.5" : "Season 11.5 announcement"}>
+      <aside className={`season-announcement${!roleFilter ? " season-announcement--home" : ""}`} aria-label={locale === "es" ? "Anuncio de la Temporada 11.5" : "Season 11.5 announcement"}>
         <strong>{locale === "es" ? "TEMPORADA 11.5 · DRÁCULA LLEGA EL 11 DE DICIEMBRE" : "SEASON 11.5 · DRACULA ARRIVES DECEMBER 11"}</strong>
         <a href={season115ChangesPath}>{locale === "es" ? "VER CAMBIOS S11.5 →" : "VIEW S11.5 CHANGES →"}</a>
+        {voteCounter}
       </aside>
       <header className="topbar" style={{ "--rank-accent": rankColors[selectedRank] } as CSSProperties}>
         <a className="brand" href={roleFilter ? path("/") : "#top"} aria-label="Rivals Team-Ups home">
@@ -529,6 +537,7 @@ export default function Home({ roleFilter, locale = "en", initialResults }: { ro
             </nav>
           </div>}
         </div>
+        {voteCounter}
       </header>
 
       <a className={`mobile-top-arrow ${showMobileSearch ? "is-visible" : ""}`} href="#top" aria-label="Back to top">↑</a>
@@ -611,6 +620,7 @@ export default function Home({ roleFilter, locale = "en", initialResults }: { ro
 
       <section className="control-deck" id="directory-controls" style={{ "--rank-accent": rankColors[selectedRank] } as CSSProperties} aria-label="Directory controls">
         <ResultModeSwitch mode={mode} onChange={setMode} matchAvailable={matchAvailable} locale={locale} />
+        <TeamUpScoreNote mode={mode} matchAvailable={matchAvailable} locale={locale} />
         <div className={`directory-toolbar${showingMatches ? " directory-toolbar--matches" : ""}`} aria-label={locale === "es" ? "Controles de resultados" : "Result controls"}>
           <div className="directory-context">
             <img src={selectedRank === "All Ranks" ? "/rivals-icon.ico" : rankImages[selectedRank]} alt="" />
@@ -660,7 +670,6 @@ export default function Home({ roleFilter, locale = "en", initialResults }: { ro
             ))}
           </div>
         </div>
-        <TeamUpScoreNote mode={mode} matchAvailable={matchAvailable} locale={locale} />
       </section>
 
       <section className="directory" aria-label="Hero Team-Up directory">
