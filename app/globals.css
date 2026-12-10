@@ -1982,6 +1982,8 @@ footer {
 }
 
 .detail-content {
+  --detail-panel-padding: 25px;
+  --detail-section-gap: clamp(24px, 4vw, 40px);
   max-width: 1280px;
   margin: 0 auto;
   padding: 30px 24px 90px;
@@ -2703,8 +2705,8 @@ footer {
 }
 
 .role-discovery {
-  margin-top: 76px;
-  padding: 25px;
+  margin-top: var(--detail-section-gap);
+  padding: var(--detail-panel-padding);
   border: 1px solid var(--detail-role);
   background: linear-gradient(110deg, rgba(var(--detail-role-rgb), .08), transparent 42%), #101824;
 }
@@ -2809,32 +2811,46 @@ footer {
 }
 
 .insights-section {
+  margin-top: var(--detail-section-gap);
+  padding: var(--detail-panel-padding);
+  border: 1px solid var(--s105-line);
   scroll-margin-top: 90px;
 }
 
-.insights-section {
-  padding-top: 70px;
+.insights-section > .detail-section-heading {
+  margin: 0 0 16px;
+  padding-bottom: 14px;
+  gap: 6px 20px;
 }
 
-.insights-section .detail-section-heading {
-  margin-top: 0;
+.insights-section > .detail-section-heading h2,
+.insights-section > .detail-section-heading p {
+  margin: 0;
+}
+
+.insights-section + .detail-section-heading {
+  margin-top: var(--detail-section-gap);
 }
 
 .insight-composer {
-  padding: 20px;
+  display: grid;
+  gap: 14px;
+  padding: clamp(12px, 2vw, 18px);
   border: 1px solid #354258;
+  border-radius: 12px;
   background: #111a27;
 }
 
 .insight-composer>div {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
 }
 
 .insight-composer label {
   display: grid;
   gap: 7px;
+  min-width: 0;
   color: #8390a4;
   font: 700 7px var(--font-geist-mono);
   letter-spacing: .1em;
@@ -2845,8 +2861,8 @@ footer {
 .insight-composer textarea {
   width: 100%;
   padding: 11px;
-  outline: 0;
   border: 1px solid #435168;
+  border-radius: 8px;
   color: #eef3f8;
   background: #0b111a;
   font: 500 12px var(--font-geist-sans);
@@ -2854,16 +2870,16 @@ footer {
 
 .insight-composer textarea {
   min-height: 112px;
-  margin-top: 12px;
   resize: vertical;
   line-height: 1.5;
 }
 
 .insight-composer>button {
   min-height: 42px;
-  margin-top: 12px;
+  justify-self: start;
   padding: 0 15px;
   border: 1px solid var(--detail-role);
+  border-radius: 8px;
   color: #071018;
   background: var(--detail-role);
   font: 800 8px var(--font-geist-mono);
@@ -2879,7 +2895,7 @@ footer {
 }
 
 .insight-status {
-  margin: 10px 0 0;
+  margin: 0;
   color: var(--detail-role);
   font-size: 10px;
 }
@@ -2891,15 +2907,17 @@ footer {
 }
 
 .insight-list>article {
-  padding: 18px;
+  padding: clamp(12px, 2vw, 18px);
   border: 1px solid #344157;
+  border-radius: 12px;
   background: #141e2c;
 }
 
 .insight-list header {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
-  gap: 15px;
+  gap: 4px 15px;
 }
 
 .insight-list header strong {
@@ -2913,6 +2931,8 @@ footer {
 }
 
 .insight-list article>p {
+  margin: 8px 0 0;
+  overflow-wrap: anywhere;
   color: #bdc6d3;
   font-size: 13px;
   line-height: 1.6;
@@ -3059,9 +3079,8 @@ footer {
     grid-template-columns: repeat(9, 82px);
   }
 
-  .role-discovery {
-    margin-top: 48px;
-    padding: 18px;
+  .detail-content {
+    --detail-panel-padding: 18px;
   }
 
   .role-discovery-heading h2 {
