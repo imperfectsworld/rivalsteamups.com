@@ -326,6 +326,7 @@ export default function HeroDetailClient({ hero, locale = "en", initialView }: {
               {showingMatches && sampleTotals && <small>{sampleTotal === undefined
                 ? (locale === "es" ? "Sin datos de partidas" : "No match data")
                 : `Rivals Data · ${locale === "es" ? "Temporada" : "Season"} ${matchSource.season}`}</small>}
+              {!showingMatches && <small>{locale === "es" ? "Votos de la comunidad" : "Community votes"}</small>}
             </div>
           </div>
           <div className="detail-rank-selector" role="group" aria-label={locale === "es" ? "Filtrar por rango" : "Filter by rank"}>
