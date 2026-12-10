@@ -1,35 +1,34 @@
 import Home from "./HomeClient";
-import { getVoteRows, groupVoteRows } from "./vote-data";
+import { getTeamUpResults } from "./results-data";
 import heroesJson from "@/src/data/heroes.json";
-import { RANKS, type HeroesData } from "@/src/types";
+import { type HeroesData } from "@/src/types";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 export const fetchCache = "force-no-store";
 
 export default async function Page() {
-  const initialVotes = groupVoteRows(await getVoteRows());
+  const initialResults = await getTeamUpResults();
   const heroes = (heroesJson as HeroesData).heroes;
-  const totalFor = (abilityId: string) => RANKS.reduce((total, rank) => total + (initialVotes[rank]?.[abilityId] ?? 0), 0);
   const resultsData = {
     "@context": "https://schema.org",
     "@type": "Dataset",
-    name: "Marvel Rivals Season 11.5 Team-Up community vote results",
-    description: "Live cumulative community vote totals for every Marvel Rivals Team-Up, collected by Rivals Team-Ups and separated by hero and ability.",
+    name: "Marvel Rivals Team-Up scores",
+    description: "Weighted Team-Up results derived from community votes and tracked match picks. Scores shown here are for PC across all ranks.",
     url: "https://rivalsteamups.com/",
     dateModified: "2026-12-09",
     creator: { "@type": "Person", name: "DeAngelo Robinson" },
-    measurementTechnique: "One community preference vote per hero and device in each 24-hour period.",
-    variableMeasured: heroes.flatMap((hero) => hero.teamUpAbilities.map((ability) => ({
+    measurementTechnique: "Weighted shares of community votes and tracked match picks.",
+    variableMeasured: heroes.flatMap((hero) => hero.teamUpAbilities.flatMap((ability, index) => initialResults[hero.id]?.["All Ranks"] ? [{
       "@type": "PropertyValue",
       name: `${hero.name} — ${ability.name}`,
-      value: totalFor(ability.id),
-      unitText: "community votes",
+      value: initialResults[hero.id]["All Ranks"]?.[index],
+      unitText: "percent",
       url: `https://rivalsteamups.com/heroes/${hero.id}`,
-    }))),
+    }] : [])),
   };
   return <>
     <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(resultsData).replace(/</g, "\\u003c") }} />
-    <Home initialVotes={initialVotes} />
+    <Home initialResults={initialResults} />
   </>;
 }

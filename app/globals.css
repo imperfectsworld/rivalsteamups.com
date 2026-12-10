@@ -4219,41 +4219,8 @@ body{background:var(--s105-bg);color:var(--s105-text)}
   line-height: 1;
 }
 
-.results-view-header {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 16px;
-  margin-bottom: 10px;
-}
-
-.results-mode {
-  display: inline-grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  padding: 4px;
-  gap: 4px;
-  border: 1px solid var(--s105-line);
-  border-radius: 12px;
-  background: var(--s105-surface);
-}
-
-.results-mode button {
-  min-height: 36px;
-  padding: 6px 12px;
-  border-radius: 8px;
-  color: #b7c6d6;
-  font: 700 12px var(--font-geist-sans);
-  cursor: pointer;
-}
-
-.results-mode button[aria-pressed="true"] {
-  color: #061018;
-  background: var(--s105-cyan);
-}
-
-.match-source,
-.match-sample-note {
-  margin: 0;
+.match-source {
+  margin: 10px 0;
   color: #a9b8ca;
   font-size: 12px;
   line-height: 1.5;
@@ -4264,79 +4231,28 @@ body{background:var(--s105-bg);color:var(--s105-text)}
   text-decoration: underline;
 }
 
-.match-rank-select {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  color: #b7c6d6;
-  font-size: 12px;
+.rank-scale {
+  grid-template-columns: repeat(14, minmax(76px, 1fr));
+  overflow-x: auto;
 }
 
-.match-rank-select select {
-  min-height: 36px;
-  max-width: 100%;
-  padding: 5px 8px;
-  border: 1px solid var(--s105-line);
-  border-radius: 8px;
-  background: #0a111a;
-  color: #edf4fa;
-  color-scheme: dark;
-  font: inherit;
+.detail-summary-grid--scores {
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
 }
 
-.directory-toolbar--matches {
-  grid-template-columns: auto auto minmax(0, 1fr);
+.detail-summary-grid--scores > div:last-child {
+  grid-column: auto;
 }
 
-.match-sample-note {
-  margin-bottom: 10px;
+.detail-copy {
+  min-width: 0;
 }
 
-.compact-ability.is-match-stat {
-  cursor: default;
+.detail-rank-selector {
+  grid-template-columns: repeat(14, minmax(59px, 1fr));
+  overflow-x: auto;
 }
 
-.compact-ability.is-match-stat:hover {
-  border-color: var(--s105-line);
-}
-
-.compact-ability .match-card-stats,
-.detail-teamups .match-card-stats {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 4px 10px;
-  margin: 0;
-  padding-top: 10px;
-  border-top: 1px solid var(--s105-line);
-  color: #b7c6d6;
-  font-size: 12px;
-  line-height: 1.45;
-}
-
-.detail-teamups .match-card-stats {
-  margin-top: 18px;
-}
-
-@media (width <= 760px) {
-  .results-mode {
-    width: 100%;
-  }
-
-  .directory-toolbar--matches {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .directory-toolbar--matches .match-rank-select {
-    flex-direction: column;
-    align-items: stretch;
-    gap: 6px;
-  }
-
-  .directory-toolbar--matches .match-rank-select span {
-    color: var(--s105-muted);
-    font: 750 9px var(--font-geist-mono);
-    letter-spacing: .09em;
-    text-transform: uppercase;
-  }
+.patch-table > a {
+  grid-template-columns: auto minmax(0, 1fr) auto;
 }

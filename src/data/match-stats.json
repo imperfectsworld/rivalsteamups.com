@@ -1,7 +1,4 @@
 {
-  "source": "https://rivalsdata.com/team-ups",
-  "season": "11",
-  "capturedAt": "2026-12-09",
   "abilities": {
     "adam-warlock-cosmic-cyclone": ["Cosmic Cyclone", "Storm"],
     "adam-warlock-stark-protocol": ["Flawless Design", "Ultron"],

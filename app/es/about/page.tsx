@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { LegalPage } from "@/app/legal-page";
+import { communityWeight, matchSource, matchWeight } from "@/src/teamup-results";
 
 export const metadata: Metadata = {
   title: "Acerca de Rivals Team-Ups y metodología de votación",
@@ -8,19 +9,19 @@ export const metadata: Metadata = {
 };
 
 export default function AboutPageEs() {
-  return <LegalPage eyebrow="ACERCA DEL PROYECTO" title="Acerca de y metodología" updatedLabel="Última revisión: 11 de noviembre de 2026">
+  return <LegalPage eyebrow="ACERCA DEL PROYECTO" title="Acerca de y metodología" updatedLabel="Última revisión: 9 de diciembre de 2026">
     <p>Rivals Team-Ups es un proyecto independiente de la comunidad de Marvel Rivals creado y mantenido por DeAngelo Robinson. Ayuda a comparar habilidades de Team-Up, observar cómo cambian las preferencias según el rango y la plataforma, y compartir experiencias de juego. El proyecto no está afiliado con Marvel ni NetEase Games.</p>
     <h2>Qué aporta este proyecto</h2>
-    <p>El sitio no es una copia de una wiki. Su servicio original es un conjunto de datos de votación estructurado que compara dos opciones de Team-Up por héroe, separa las respuestas de PC y consola, desglosa las preferencias por rango competitivo, registra el movimiento reciente y publica el contexto escrito por los jugadores. El informe de cambios convierte esos votos en señales de consenso, carreras reñidas y diferencias entre plataformas.</p>
+    <p>Cada página de héroe compara dos Team-Ups, muestra puntuaciones por rango y plataforma y reúne una guía de creador con las opiniones de los jugadores.</p>
     <h2>Cómo funciona la votación</h2>
     <p>Cada héroe presenta dos opciones de Team-Up. El visitante elige una e indica su rango competitivo y plataforma. Los resultados se pueden filtrar por PC o consola, rango y período disponible. Se utiliza un identificador aleatorio del dispositivo para limitar la votación a una vez por héroe cada 24 horas. No se requiere una cuenta ni se recopila el nombre real del votante.</p>
     <h2>Cómo interpretar los resultados</h2>
-    <p>Los porcentajes representan las preferencias enviadas por los visitantes del sitio; no son estadísticas oficiales de selección, victorias o equilibrio. Las muestras de menos de 10 votos se identifican como señales tempranas. Una vista sin votos no muestra una conclusión artificial de 50/50. Los filtros pueden producir resultados diferentes porque incluyen grupos distintos de jugadores.</p>
-    <p>La Temporada 11.5 mantiene el total de votos de la comunidad, incluidos los de las temporadas 9 a 11. Cada voto nuevo se suma a ese historial. Drácula empieza con cero votos porque sus dos Team-Ups son nuevos. El filtro de 30 días muestra la participación reciente.</p>
+    <p>Cuando hay datos de ambas fuentes para un héroe y un filtro, la puntuación combina un {communityWeight}% de la proporción de votos y un {matchWeight}% de la proporción de selecciones en partidas. Esta última se calcula con los recuentos de las dos opciones de la Temporada {matchSource.season} de <a href={matchSource.url}>Rivals Data</a>. Si solo hay una fuente, aporta toda la puntuación. Un guion indica que faltan datos de ambas fuentes.</p>
+    <p>PC y consola se calculan por separado. El signo más incluye ese rango y los rangos superiores. Los datos de partidas se usan cuando las dos habilidades coinciden con el directorio actual y el rango está disponible. Rivals Data agrupa los roles de Deadpool. El filtro de 30 días limita los votos que se incluyen en la puntuación. La captura de partidas conserva su temporada y fecha originales.</p>
     <h2>Información y páginas de video</h2>
     <p>Los nombres y descripciones resumen la información de las habilidades dentro del juego. Cada página de héroe funciona como una página de video dedicada: primero presenta una guía destacada y luego los resultados en vivo, el desglose por rango y las opiniones de jugadores para ese héroe.</p>
     <h2>Estándares editoriales</h2>
-    <p>El análisis original está identificado y atribuido al editor. La información de las habilidades del juego se presenta por separado para que el lector pueda distinguirla de los comentarios. Cada conclusión basada en datos muestra el tamaño de la muestra, y las vistas con menos de 10 votos se señalan como resultados preliminares. Las preferencias comunitarias no se presentan como tasas oficiales de selección, victoria o estadísticas de equilibrio.</p>
+    <p>Las puntuaciones representan las preferencias de voto y de selección en partidas. Las descripciones de habilidades resumen sus efectos en el juego y las opiniones provienen de los jugadores.</p>
     <p>Los videos de creadores complementan los votos, el análisis y los desgloses por rango del sitio; no los sustituyen. Ningún creador paga para recibir un veredicto favorable.</p>
     <h2>Actualizaciones y correcciones</h2>
     <p>La información se revisa cuando cambian las temporadas y los parches de equilibrio. La última revisión completa se realizó para la Temporada 11.5 el 9 de diciembre de 2026. Consulta el <a href="/season-11.5-team-up-changes">registro de cambios de Team-Ups de la Temporada 11.5</a> o escribe a <a href="mailto:neckbearddev@gmail.com">neckbearddev@gmail.com</a>.</p>

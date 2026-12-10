@@ -4,7 +4,7 @@ import heroesJson from "@/src/data/heroes.json";
 import heroGuidesJson from "@/src/data/hero-guides.json";
 import type { HeroesData } from "@/src/types";
 import HeroDetailClient from "./HeroDetailClient";
-import { getVoteRows, groupVoteRows } from "../../vote-data";
+import { getTeamUpResults } from "../../results-data";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -43,25 +43,24 @@ export default async function HeroDetailPage({ params }: { params: Promise<{ her
   const { heroId } = await params;
   const hero = heroData.heroes.find((candidate) => candidate.id === heroId);
   if (!hero) notFound();
-  const initialVotes = groupVoteRows(await getVoteRows());
-  const voteTotal = (abilityId: string) => Object.values(initialVotes).reduce((total, rank) => total + (rank[abilityId] ?? 0), 0);
+  const initialResults = await getTeamUpResults();
 
   const structuredData = {
     "@context": "https://schema.org",
     "@type": "Dataset",
-    name: `${hero.name} Marvel Rivals Team-Up community results`,
-    description: `Community voting data comparing ${hero.teamUpAbilities[0].name} and ${hero.teamUpAbilities[1].name} for ${hero.name}.`,
+    name: `${hero.name} Marvel Rivals Team-Up scores`,
+    description: `Weighted Team-Up scores for PC across all ranks comparing ${hero.teamUpAbilities[0].name} and ${hero.teamUpAbilities[1].name} for ${hero.name}.`,
     url: `https://rivalsteamups.com/heroes/${hero.id}`,
     creator: { "@type": "Organization", name: "Rivals Team-Up Meta", url: "https://rivalsteamups.com" },
     isAccessibleForFree: true,
     dateModified: "2026-12-09",
-    measurementTechnique: "One community preference vote per hero and device in each 24-hour period.",
-    variableMeasured: hero.teamUpAbilities.map((ability) => ({ "@type": "PropertyValue", name: ability.name, value: voteTotal(ability.id), unitText: "community votes" })),
+    measurementTechnique: "Weighted shares of community votes and tracked match picks.",
+    variableMeasured: hero.teamUpAbilities.flatMap((ability, index) => initialResults[hero.id]?.["All Ranks"] ? [{ "@type": "PropertyValue", name: ability.name, value: initialResults[hero.id]["All Ranks"]?.[index], unitText: "percent" }] : []),
     keywords: ["Marvel Rivals", hero.name, hero.role, "Team-Up abilities", "community voting"],
   };
 
   return <>
     <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData).replace(/</g, "\\u003c") }} />
-    <HeroDetailClient hero={hero} initialVotes={initialVotes} />
+    <HeroDetailClient hero={hero} initialResults={initialResults} />
   </>;
 }

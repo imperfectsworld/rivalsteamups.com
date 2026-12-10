@@ -13,8 +13,6 @@ type VotePayload = {
   platform?: "PC" | "Console";
 };
 
-const CURRENT_SEASON = "Season 10";
-const CURRENT_PATCH = "S10 Launch";
 const heroData = heroesJson as HeroesData;
 
 async function requestFingerprint(request: Request) {
@@ -23,29 +21,6 @@ async function requestFingerprint(request: Request) {
   const bytes = new TextEncoder().encode(`${ip}|${agent}`);
   const digest = await crypto.subtle.digest("SHA-256", bytes);
   return Array.from(new Uint8Array(digest)).slice(0, 16).map((byte) => byte.toString(16).padStart(2, "0")).join("");
-}
-
-export async function GET(request: Request) {
-  try {
-    const url = new URL(request.url);
-    const season = url.searchParams.get("season") || CURRENT_SEASON;
-    const patch = url.searchParams.get("patch") || CURRENT_PATCH;
-    const window = url.searchParams.get("window") || "all";
-    const platform = url.searchParams.get("platform") === "Console" ? "Console" : "PC";
-    const filters = [eq(teamUpVotes.season, season), eq(teamUpVotes.patch, patch), eq(teamUpVotes.platform, platform)];
-    if (window === "recent") filters.push(gte(teamUpVotes.updatedAt, new Date(Date.now() - 30 * 24 * 60 * 60 * 1000)));
-
-    const rows = await getDb()
-      .select({ abilityId: teamUpVotes.abilityId, rank: teamUpVotes.rank, total: count() })
-      .from(teamUpVotes)
-      .where(and(...filters))
-      .groupBy(teamUpVotes.abilityId, teamUpVotes.rank);
-
-    return Response.json({ votes: rows, season, patch, window, platform });
-  } catch (error) {
-    const message = error instanceof Error ? error.message : "Unable to load votes";
-    return Response.json({ error: message, votes: [] }, { status: 500 });
-  }
 }
 
 export async function POST(request: Request) {
@@ -105,12 +80,7 @@ export async function POST(request: Request) {
 
     await db.insert(teamUpVoteActivity).values({ voterId, ipHash, heroId, abilityId });
 
-    const [{ total }] = await db
-      .select({ total: count() })
-      .from(teamUpVotes)
-      .where(and(eq(teamUpVotes.abilityId, abilityId), eq(teamUpVotes.season, activeEra.season), eq(teamUpVotes.patch, activeEra.patch), eq(teamUpVotes.platform, platform)));
-
-    return Response.json({ ok: true, total });
+    return Response.json({ ok: true });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Unable to save vote";
     return Response.json({ error: message }, { status: 500 });

@@ -1,15 +1,15 @@
 import type { Metadata } from "next";
 import PatchDashboard from "./PatchDashboard";
-import { getVoteRows } from "../vote-data";
+import { getTeamUpResults } from "../results-data";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
-export const metadata: Metadata = { title: "Marvel Rivals Season 11.5 Team-Up Results", description: "Explore live Season 11.5 Marvel Rivals Team-Up vote totals and community leaders by platform.", alternates: { canonical: "/patches" } };
+export const metadata: Metadata = { title: "Marvel Rivals Team-Up Scores by Platform", description: "Compare Marvel Rivals Team-Up scores based on community votes and tracked match picks.", alternates: { canonical: "/patches" } };
 export default async function PatchesPage() {
-  const [initialPcVotes, initialConsoleVotes] = await Promise.all([
-    getVoteRows({ platform: "PC" }),
-    getVoteRows({ platform: "Console" }),
+  const [pc, console] = await Promise.all([
+    getTeamUpResults("PC"),
+    getTeamUpResults("Console"),
   ]);
-  return <PatchDashboard initialPcVotes={initialPcVotes} initialConsoleVotes={initialConsoleVotes} />;
+  return <PatchDashboard pc={pc} console={console} />;
 }
