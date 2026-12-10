@@ -6,6 +6,8 @@ import heroesEsJson from "@/src/data/heroes-es.json";
 import { RANKS, type Hero, type HeroRole, type HeroesData, type PlayerRank, type TeamUpAbility } from "@/src/types";
 import { localePath, translate, type SiteLocale } from "@/src/i18n";
 import { season115Changes, season115ChangesPath } from "@/src/season-11-5";
+import { getMatchResult, isMatchRank, matchRanks, matchSnapshot, type MatchRank, type ResultsMode } from "@/src/match-stats";
+import { MatchRankSelect, MatchResult, MatchSource, ResultsModeSwitch } from "./MatchStats";
 
 const heroData = heroesJson as HeroesData;
 type SpanishAbility = TeamUpAbility & { nameEs: string; anchorPartnerEs: string; baseDescriptionEs: string; enhancedDescriptionEs: string };
@@ -57,6 +59,10 @@ const rankColors: Record<RankFilter, string> = {
   "One Above All": "#ff3023",
 };
 
+function iconRank(rank: RankFilter | MatchRank): RankFilter {
+  return rank.replace(/\+$/, "") as RankFilter;
+}
+
 const roleMeta: Record<HeroRole, { code: string; label: string; anchor: string }> = {
   Vanguard: { code: "V", label: "Front line", anchor: "vanguards" },
   Duelist: { code: "D", label: "Damage", anchor: "duelists" },
@@ -98,6 +104,8 @@ export default function Home({ roleFilter, locale = "en", initialVotes = {} }: {
   const [enhancedHeroes, setEnhancedHeroes] = useState<Record<string, boolean>>({});
   const [liveVotes, setLiveVotes] = useState<LiveVotes>(initialVotes);
   const [selectedRank, setSelectedRank] = useState<RankFilter>("All Ranks");
+  const [resultsMode, setResultsMode] = useState<ResultsMode>("community");
+  const [savedMatchRank, setMatchRank] = useState<MatchRank | null>(null);
   const [query, setQuery] = useState("");
   const [searchOpen, setSearchOpen] = useState(false);
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
@@ -120,6 +128,22 @@ export default function Home({ roleFilter, locale = "en", initialVotes = {} }: {
   const [visitChanges, setVisitChanges] = useState<VisitChanges | null>(null);
   const [visitToastVisible, setVisitToastVisible] = useState(false);
   const [headerRankMenuOpen, setHeaderRankMenuOpen] = useState(false);
+  const showingMatches = resultsMode === "matches";
+  const matchRank = savedMatchRank ?? (isMatchRank(selectedRank) ? selectedRank : "All Ranks");
+  const activeRank = showingMatches ? matchRank : selectedRank;
+  const activeRankIcon = iconRank(activeRank);
+  const availableRanks = showingMatches ? matchRanks : rankFilters;
+
+  function changeRank(rank: RankFilter | MatchRank) {
+    if (showingMatches && isMatchRank(rank)) setMatchRank(rank);
+    else if (!showingMatches && rankFilters.some((filter) => filter === rank)) setSelectedRank(rank as RankFilter);
+  }
+
+  function heroDetailsPath(heroId: string) {
+    const href = path(`/heroes/${heroId}`);
+    if (!showingMatches) return href;
+    return `${href}?${new URLSearchParams({ results: "matches", rank: matchRank, platform })}`;
+  }
   const visitCaptured = useRef(false);
   const visitToastShown = useRef(false);
   const headerRankMenuRef = useRef<HTMLDivElement>(null);
@@ -181,7 +205,20 @@ export default function Home({ roleFilter, locale = "en", initialVotes = {} }: {
       fetchVoteMatrix("Console", "recent"),
     ]).then(([pc, console, recentPc, recentConsole]) => setComparisons({ pc, console, recentPc, recentConsole })).catch(() => undefined);
   }, [fetchVoteMatrix]);
-  useEffect(() => { const saved = localStorage.getItem("rivals-platform"); if (saved === "Console") setPlatform("Console"); }, []);
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const linkedPlatform = params.get("platform");
+    if (params.get("results") === "matches") {
+      setResultsMode("matches");
+      const linkedRank = params.get("rank");
+      if (isMatchRank(linkedRank)) setMatchRank(linkedRank);
+      if (linkedPlatform === "PC" || linkedPlatform === "Console") {
+        setPlatform(linkedPlatform);
+        return;
+      }
+    }
+    if (localStorage.getItem("rivals-platform") === "Console") setPlatform("Console");
+  }, []);
   useEffect(() => {
     try {
       const saved = JSON.parse(localStorage.getItem(enhancedPreferenceKey) || "{}");
@@ -554,7 +591,7 @@ export default function Home({ roleFilter, locale = "en", initialVotes = {} }: {
         <strong>{locale === "es" ? "TEMPORADA 11.5 · DRÁCULA LLEGA EL 11 DE DICIEMBRE" : "SEASON 11.5 · DRACULA ARRIVES DECEMBER 11"}</strong>
         <a href={season115ChangesPath}>{locale === "es" ? "VER CAMBIOS S11.5 →" : "VIEW S11.5 CHANGES →"}</a>
       </aside>
-      <header className="topbar" style={{ "--rank-accent": rankColors[selectedRank] } as CSSProperties}>
+      <header className="topbar" style={{ "--rank-accent": rankColors[activeRankIcon] } as CSSProperties}>
         <a className="brand" href={roleFilter ? path("/") : "#top"} aria-label="Rivals Team-Ups home">
           <span className="brand-mark">R</span>
           <span><strong>RIVALS</strong><small>TEAM-UPS</small></span>
@@ -570,32 +607,32 @@ export default function Home({ roleFilter, locale = "en", initialVotes = {} }: {
         <div className="header-rank-menu" ref={headerRankMenuRef}>
           <button
             className="header-stats header-rank-only"
-            style={{ "--rank-accent": rankColors[selectedRank] } as CSSProperties}
+            style={{ "--rank-accent": rankColors[activeRankIcon] } as CSSProperties}
             type="button"
-            aria-label={`${locale === "es" ? "Cambiar rango" : "Change rank"}. ${tx(selectedRank)} ${locale === "es" ? "seleccionado" : "selected"}.`}
+            aria-label={`${locale === "es" ? "Cambiar rango" : "Change rank"}. ${tx(activeRank)} ${locale === "es" ? "seleccionado" : "selected"}.`}
             aria-expanded={headerRankMenuOpen}
             aria-controls="header-rank-picker"
             onClick={() => setHeaderRankMenuOpen((open) => !open)}
           >
-            <img src={selectedRank === "All Ranks" ? "/rivals-icon.ico" : rankImages[selectedRank]} alt="" />
-            <div><small>{locale === "es" ? "CAMBIAR RANGO" : "CHANGE RANK"}</small><span>{tx(selectedRank).toUpperCase()}</span></div>
+            <img src={activeRankIcon === "All Ranks" ? "/rivals-icon.ico" : rankImages[activeRankIcon]} alt="" />
+            <div><small>{locale === "es" ? "CAMBIAR RANGO" : "CHANGE RANK"}</small><span>{tx(activeRank).toUpperCase()}</span></div>
             <b aria-hidden="true">⌄</b>
           </button>
           {headerRankMenuOpen && <div className="header-rank-picker" id="header-rank-picker" role="menu" aria-label={locale === "es" ? "Seleccionar rango" : "Select rank"}>
-            <div><span>{locale === "es" ? "CAMBIAR RANGO" : "CHANGE RANK"}</span><strong>{tx(selectedRank)}</strong></div>
+            <div><span>{locale === "es" ? "CAMBIAR RANGO" : "CHANGE RANK"}</span><strong>{tx(activeRank)}</strong></div>
             <nav>
-              {rankFilters.map((rank) => <button
-                className={selectedRank === rank ? "is-active" : ""}
-                style={{ "--rank-option-accent": rankColors[rank] } as CSSProperties}
+              {availableRanks.map((rank) => <button
+                className={activeRank === rank ? "is-active" : ""}
+                style={{ "--rank-option-accent": rankColors[iconRank(rank)] } as CSSProperties}
                 type="button"
                 role="menuitemradio"
-                aria-checked={selectedRank === rank}
-                onClick={() => { setSelectedRank(rank); setHeaderRankMenuOpen(false); }}
+                aria-checked={activeRank === rank}
+                onClick={() => { changeRank(rank); setHeaderRankMenuOpen(false); }}
                 key={rank}
               >
-                <img src={rank === "All Ranks" ? "/rivals-icon.ico" : rankImages[rank]} alt="" />
+                <img src={rank === "All Ranks" ? "/rivals-icon.ico" : rankImages[iconRank(rank) as PlayerRank]} alt="" />
                 <span>{tx(rank)}</span>
-                {selectedRank === rank && <b aria-hidden="true">✓</b>}
+                {activeRank === rank && <b aria-hidden="true">✓</b>}
               </button>)}
             </nav>
           </div>}
@@ -682,16 +719,22 @@ export default function Home({ roleFilter, locale = "en", initialVotes = {} }: {
         <button className="visit-toast-dismiss" type="button" onClick={() => setVisitToastVisible(false)} aria-label={locale === "es" ? "Cerrar resumen de visita" : "Dismiss visit summary"}>×</button>
       </aside>}
 
-      <section className="control-deck" id="directory-controls" style={{ "--rank-accent": rankColors[selectedRank] } as CSSProperties} aria-label="Directory controls">
-        <div className="directory-toolbar" aria-label={locale === "es" ? "Controles de resultados" : "Result controls"}>
+      <section className="control-deck" id="directory-controls" style={{ "--rank-accent": rankColors[activeRankIcon] } as CSSProperties} aria-label="Directory controls">
+        <div className="results-view-header">
+          <ResultsModeSwitch mode={resultsMode} onChange={setResultsMode} locale={locale} />
+          {showingMatches && <MatchSource locale={locale} />}
+        </div>
+        <div className={`directory-toolbar${showingMatches ? " directory-toolbar--matches" : ""}`} aria-label={locale === "es" ? "Controles de resultados" : "Result controls"}>
           <div className="directory-context">
-            <img src={selectedRank === "All Ranks" ? "/rivals-icon.ico" : rankImages[selectedRank]} alt="" />
-            <span><small>{locale === "es" ? "VIENDO" : "VIEWING"}</small><strong>{tx(selectedRank)}</strong></span>
+            <img src={activeRankIcon === "All Ranks" ? "/rivals-icon.ico" : rankImages[activeRankIcon]} alt="" />
+            <span><small>{locale === "es" ? "VIENDO" : "VIEWING"}</small><strong>{tx(activeRank)}</strong></span>
           </div>
           <div className="directory-toolbar-group"><span>{locale === "es" ? "PLATAFORMA" : "PLATFORM"}</span><div className="rank-insight-platforms" role="group" aria-label="Gaming platform"><button className={platform === "PC" ? "is-active" : ""} type="button" onClick={() => choosePlatform("PC")}>PC</button><button className={platform === "Console" ? "is-active" : ""} type="button" onClick={() => choosePlatform("Console")}>{locale === "es" ? "CONSOLA" : "CONSOLE"}</button></div></div>
+          {showingMatches ? <MatchRankSelect rank={matchRank} onChange={setMatchRank} locale={locale} /> : <>
           <div className="directory-toolbar-group"><span>{locale === "es" ? "RESULTADOS" : "RESULTS"}</span><div className="rank-insight-footer" role="group" aria-label={locale === "es" ? "Ventana de resultados" : "Result window"}><button className={resultWindow === "all" ? "is-active" : ""} type="button" onClick={() => setResultWindow("all")}>{tx("ALL-TIME")}</button><button className={resultWindow === "recent" ? "is-active" : ""} type="button" onClick={() => setResultWindow("recent")}>{tx("LAST 30 DAYS")}</button></div></div>
           <div className="directory-progress-inline" aria-label={locale === "es" ? "Tu progreso de votación" : "Your voting progress"}><span>{locale === "es" ? "PROGRESO" : "PROGRESS"}</span><strong>{completedHeroes} / {directoryHeroes.length}</strong><div className="progress-track" aria-hidden="true"><i style={{ width: `${progressPercent}%` }} /></div>{milestone && <small className="progress-milestone">✓ {milestone}</small>}</div>
           {nextUnfinishedHero && <button className="directory-next-vote" type="button" onClick={() => focusHero(nextUnfinishedHero)}>{locale === "es" ? "VOTAR SIGUIENTE" : "VOTE NEXT"} <b>→</b></button>}
+          </>}
         </div>
         <div className="hero-search">
           <div className="search-input-wrap">
@@ -721,7 +764,7 @@ export default function Home({ roleFilter, locale = "en", initialVotes = {} }: {
           )}
         </div>
 
-        <div className="rank-filter">
+        {!showingMatches && <div className="rank-filter">
           <div className="rank-filter-heading"><span>{tx("FILTER COMMUNITY BY RANK")}</span><strong>{tx(selectedRank)}</strong></div>
           <div className="rank-scale" role="group" aria-label="Community rank filter">
             {rankFilters.map((rank, index) => (
@@ -731,7 +774,7 @@ export default function Home({ roleFilter, locale = "en", initialVotes = {} }: {
               </button>
             ))}
           </div>
-        </div>
+        </div>}
       </section>
 
       <section className="directory" aria-label="Hero Team-Up directory">
@@ -756,44 +799,47 @@ export default function Home({ roleFilter, locale = "en", initialVotes = {} }: {
                   return (
                     <article className={`hero-panel ${enhanced ? "hero-enhanced" : ""} ${focusedHeroId === hero.id ? "is-focused" : ""}`} id={`hero-${hero.id}`} key={hero.id}>
                       <div className="hero-panel-header">
-                        <a className="hero-avatar-link" href={path(`/heroes/${hero.id}`)} aria-label={`View ${hero.name} details`}><span className={`hero-avatar ${enhanced ? "is-lord" : ""}`} aria-hidden="true"><img src={enhanced ? lordImage(hero.id) : heroImage(hero.id)} alt="" /></span></a>
+                        <a className="hero-avatar-link" href={heroDetailsPath(hero.id)} aria-label={`View ${hero.name} details`}><span className={`hero-avatar ${enhanced ? "is-lord" : ""}`} aria-hidden="true"><img src={enhanced ? lordImage(hero.id) : heroImage(hero.id)} alt="" /></span></a>
                         <div className="hero-identity">
-                          <a className="hero-name-link" href={path(`/heroes/${hero.id}`)}><strong>{localizedHeroName(hero)}</strong></a>{season115UpdatedHeroIds.has(hero.id) && <span className="season-update-badge" title={locale === "es" ? "Team-Up actualizado en la Temporada 11.5" : "Team-Up updated for Season 11.5"}>{locale === "es" ? "✦ S11.5 ACTUALIZADO" : "✦ S11.5 UPDATED"}</span>}
+                          <a className="hero-name-link" href={heroDetailsPath(hero.id)}><strong>{localizedHeroName(hero)}</strong></a>{season115UpdatedHeroIds.has(hero.id) && <span className="season-update-badge" title={locale === "es" ? "Team-Up actualizado en la Temporada 11.5" : "Team-Up updated for Season 11.5"}>{locale === "es" ? "✦ S11.5 ACTUALIZADO" : "✦ S11.5 UPDATED"}</span>}
                         </div>
                         <button className={`hero-toggle ${enhanced ? "is-on" : ""} ${showEnhancedDiscovery && (roleDiscoveryHeroIds.has(hero.id) || hero.id === featuredHero.id) ? "is-discoverable" : ""}`} type="button" role="switch" aria-checked={enhanced} aria-label={`Enhanced descriptions for ${localizedHeroName(hero)}`} onClick={() => toggleEnhanced(hero.id)}>
                           <span className="hero-toggle-track"><span /></span><b>{enhanced ? `⚡ ${tx("ENHANCED ON")}` : tx("ENHANCED OFF")}</b>
                         </button>
-                        <div className="hero-identity-actions"><a className="hero-details-link" href={path(`/heroes/${hero.id}`)}><span className="hero-action-icon" aria-hidden="true">+</span><span className="hero-action-label">{tx("DETAILS")}</span></a></div>
+                        <div className="hero-identity-actions"><a className="hero-details-link" href={heroDetailsPath(hero.id)}><span className="hero-action-icon" aria-hidden="true">+</span><span className="hero-action-label">{tx("DETAILS")}</span></a></div>
                         {showEnhancedDiscovery && (roleDiscoveryHeroIds.has(hero.id) || hero.id === featuredHero.id) && <span className="enhanced-tap-cue">{locale === "es" ? "TOCA PARA VER EL BONUS" : "TAP TO PREVIEW"} <b>⚡</b></span>}
                       </div>
-                      <div className="ability-divider"><span>{tx("CHOOSE THE BETTER TEAM-UP")}</span></div>
+                      <div className="ability-divider"><span>{showingMatches ? (locale === "es" ? `SELECCIÓN EN PARTIDAS · T${matchSnapshot.season}` : `MATCH PICK RATES · S${matchSnapshot.season}`) : tx("CHOOSE THE BETTER TEAM-UP")}</span></div>
+                      {showingMatches && hero.id.startsWith("deadpool-") && <p className="match-sample-note">{locale === "es" ? "Partidas de Deadpool en todos los roles" : "Deadpool matches across all roles"}</p>}
                       <div className="panel-abilities">
                         {hero.teamUpAbilities.map((ability, abilityIndex) => {
                           const displayAbility = localizedAbility(ability);
                           const count = counts[abilityIndex];
                           const otherCount = counts[abilityIndex === 0 ? 1 : 0];
                           const percentage = heroTotal ? Math.round((count / heroTotal) * 100) : 0;
+                          const match = showingMatches ? getMatchResult(ability, platform, matchRank) : undefined;
+                          const communityChoice = !showingMatches && count > otherCount;
                           return (
                             <article
-                              className={`compact-ability ${count > otherCount ? "is-community-choice" : ""} ${enhanced ? "is-enhanced" : ""}`}
+                              className={`compact-ability ${communityChoice ? "is-community-choice" : ""} ${enhanced ? "is-enhanced" : ""} ${showingMatches ? "is-match-stat" : ""}`}
                               key={ability.id}
-                              role="button"
-                              tabIndex={0}
-                              aria-label={`Vote for ${ability.anchorPartner} Team-Up for ${hero.name}`}
-                              onClick={() => openVote(hero, ability)}
-                              onKeyDown={(event) => {
+                              role={showingMatches ? undefined : "button"}
+                              tabIndex={showingMatches ? undefined : 0}
+                              aria-label={showingMatches ? undefined : `Vote for ${ability.anchorPartner} Team-Up for ${hero.name}`}
+                              onClick={showingMatches ? undefined : () => openVote(hero, ability)}
+                              onKeyDown={showingMatches ? undefined : (event) => {
                                 if (event.key === "Enter" || event.key === " ") {
                                   event.preventDefault();
                                   openVote(hero, ability);
                                 }
                               }}
                             >
-                              {count > otherCount && <span className="community-choice">◎ {tx("COMMUNITY CHOICE")}</span>}
-                              <div className="compact-topline"><span className={`ability-glyph ${enhanced ? "is-lord" : ""}`}><img src={anchorImage(ability.anchorPartner, enhanced)} alt={`${ability.anchorPartner} portrait`} /></span><span className="ability-name">{displayAbility.name}</span><strong className="vote-percent">{heroTotal ? `${percentage}%` : "—"}</strong></div>
+                              {communityChoice && <span className="community-choice">◎ {tx("COMMUNITY CHOICE")}</span>}
+                              <div className="compact-topline"><span className={`ability-glyph ${enhanced ? "is-lord" : ""}`}><img src={anchorImage(ability.anchorPartner, enhanced)} alt={`${ability.anchorPartner} portrait`} /></span><span className="ability-name">{displayAbility.name}</span><strong className="vote-percent">{showingMatches ? (match ? `${match.pickRate.toLocaleString(locale, { minimumFractionDigits: 1 })}%` : "—") : (heroTotal ? `${percentage}%` : "—")}</strong></div>
                               <span className="anchor-chip">{locale === "es" ? "ANCLA" : "ANCHOR"} · {displayAbility.anchorPartner}</span>
                               <p className="compact-description">{displayAbility.baseDescription}</p>
                               {enhanced && <p className="enhanced-addon"><strong>⚡ {locale === "es" ? "MEJORADO:" : "ENHANCED:"}</strong> {displayAbility.enhancedDescription}</p>}
-                              <span className="card-vote-label"><span>{tx("VOTE FOR")} {displayAbility.anchorPartner.toUpperCase()} TEAM-UP</span><b>+</b></span>
+                              {showingMatches ? <MatchResult result={match} locale={locale} /> : <span className="card-vote-label"><span>{tx("VOTE FOR")} {displayAbility.anchorPartner.toUpperCase()} TEAM-UP</span><b>+</b></span>}
                             </article>
                           );
                         })}
