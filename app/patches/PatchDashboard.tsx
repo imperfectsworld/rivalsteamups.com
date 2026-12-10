@@ -12,7 +12,7 @@ const heroes = (heroesJson as HeroesData).heroes;
 export default function PatchDashboard({ pc, console }: { pc: TeamUpResults; console: TeamUpResults }) {
   const [platform, setPlatform] = useState<ResultPlatform>("PC");
   const [window, setWindow] = useState<ResultWindow>("all");
-  const { results } = useTeamUpResults({ "PC:all": pc, "Console:all": console }, platform, window);
+  const { results } = useTeamUpResults({ "PC:all": { results: pc }, "Console:all": { results: console } }, platform, window);
 
   const rows = heroes.map((hero) => {
     const scores = results?.[hero.id]?.["All Ranks"];

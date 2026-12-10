@@ -4,7 +4,7 @@ import heroesJson from "@/src/data/heroes.json";
 import heroGuidesJson from "@/src/data/hero-guides.json";
 import type { HeroesData } from "@/src/types";
 import HeroDetailClient from "./HeroDetailClient";
-import { getTeamUpResults } from "../../results-data";
+import { getHeroTeamUpResults } from "../../results-data";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -43,7 +43,8 @@ export default async function HeroDetailPage({ params }: { params: Promise<{ her
   const { heroId } = await params;
   const hero = heroData.heroes.find((candidate) => candidate.id === heroId);
   if (!hero) notFound();
-  const initialResults = await getTeamUpResults();
+  const initialView = await getHeroTeamUpResults(hero);
+  const scores = initialView.results[hero.id]?.["All Ranks"];
 
   const structuredData = {
     "@context": "https://schema.org",
@@ -55,12 +56,12 @@ export default async function HeroDetailPage({ params }: { params: Promise<{ her
     isAccessibleForFree: true,
     dateModified: "2026-12-09",
     measurementTechnique: "Weighted shares of community votes and tracked match picks.",
-    variableMeasured: hero.teamUpAbilities.flatMap((ability, index) => initialResults[hero.id]?.["All Ranks"] ? [{ "@type": "PropertyValue", name: ability.name, value: initialResults[hero.id]["All Ranks"]?.[index], unitText: "percent" }] : []),
+    variableMeasured: scores ? hero.teamUpAbilities.map((ability, index) => ({ "@type": "PropertyValue", name: ability.name, value: scores[index], unitText: "percent" })) : [],
     keywords: ["Marvel Rivals", hero.name, hero.role, "Team-Up abilities", "community voting"],
   };
 
   return <>
     <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData).replace(/</g, "\\u003c") }} />
-    <HeroDetailClient hero={hero} initialResults={initialResults} />
+    <HeroDetailClient key={hero.id} hero={hero} initialView={initialView} />
   </>;
 }

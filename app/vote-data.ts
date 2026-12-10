@@ -10,11 +10,13 @@ export async function getVoteRows({
   patch = "S10 Launch",
   window = "all",
   platform = "PC",
+  heroId,
 }: {
   season?: string;
   patch?: string;
   window?: "all" | "recent";
   platform?: "PC" | "Console";
+  heroId?: string;
 } = {}): Promise<VoteRow[]> {
   try {
     const filters = [
@@ -22,6 +24,7 @@ export async function getVoteRows({
       eq(teamUpVotes.patch, patch),
       eq(teamUpVotes.platform, platform),
     ];
+    if (heroId) filters.push(eq(teamUpVotes.heroId, heroId));
     if (window === "recent") {
       filters.push(gte(teamUpVotes.updatedAt, new Date(Date.now() - 30 * 24 * 60 * 60 * 1000)));
     }

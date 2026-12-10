@@ -6,7 +6,7 @@ import heroesEsJson from "@/src/data/heroes-es.json";
 import { RANKS, type Hero, type HeroRole, type HeroesData, type PlayerRank, type TeamUpAbility } from "@/src/types";
 import { localePath, translate, type SiteLocale } from "@/src/i18n";
 import { season115Changes, season115ChangesPath } from "@/src/season-11-5";
-import { baseRank, isResultRank, leaderIndex, resultRanks, type ResultPlatform as Platform, type ResultRank, type ResultWindow, type TeamUpResults } from "@/src/teamup-results";
+import { isResultRank, leaderIndex, resultRanks, type ResultPlatform as Platform, type ResultRank, type ResultWindow, type TeamUpResults } from "@/src/teamup-results";
 import { fetchTeamUpResults, useTeamUpResults } from "./useTeamUpResults";
 import { TeamUpScoreNote } from "./TeamUpScoreNote";
 
@@ -115,8 +115,7 @@ export default function Home({ roleFilter, locale = "en", initialResults }: { ro
   const [visitChanges, setVisitChanges] = useState<VisitChanges | null>(null);
   const [visitToastVisible, setVisitToastVisible] = useState(false);
   const [headerRankMenuOpen, setHeaderRankMenuOpen] = useState(false);
-  const activeRankIcon = baseRank(selectedRank);
-  const { results, refresh } = useTeamUpResults({ "PC:all": initialResults }, platform, resultWindow);
+  const { results, refresh } = useTeamUpResults({ "PC:all": { results: initialResults } }, platform, resultWindow);
   const visitCaptured = useRef(false);
   const visitToastShown = useRef(false);
   const headerRankMenuRef = useRef<HTMLDivElement>(null);
@@ -293,7 +292,7 @@ export default function Home({ roleFilter, locale = "en", initialResults }: { ro
     setShareStatus("");
     const savedRank = localStorage.getItem("rivals-vote-rank");
     const savedPlatform = localStorage.getItem("rivals-platform");
-    setVoteRank(selectedRank === "All Ranks" ? (RANKS.includes(savedRank as PlayerRank) ? savedRank as PlayerRank : "") : baseRank(selectedRank) as PlayerRank);
+    setVoteRank(selectedRank === "All Ranks" ? (RANKS.includes(savedRank as PlayerRank) ? savedRank as PlayerRank : "") : selectedRank);
     setVotePlatform(savedPlatform === "PC" || savedPlatform === "Console" ? savedPlatform : platform);
     if (quickVoteEnabled && RANKS.includes(savedRank as PlayerRank) && (savedPlatform === "PC" || savedPlatform === "Console")) {
       void submitVote({ hero, ability }, savedRank as PlayerRank, savedPlatform);
@@ -356,7 +355,7 @@ export default function Home({ roleFilter, locale = "en", initialResults }: { ro
     const hero = pendingVote.hero;
     const selectedAbility = pendingVote.ability;
     const currentResults = await fetchTeamUpResults(votePlatform, "all").catch(() => undefined);
-    const score = currentResults?.[hero.id]?.[voteRank]?.[hero.teamUpAbilities[0].id === selectedAbility.id ? 0 : 1];
+    const score = currentResults?.results[hero.id]?.[voteRank]?.[hero.teamUpAbilities[0].id === selectedAbility.id ? 0 : 1];
     const url = window.location.origin + path("/heroes/" + hero.id) + "?" + new URLSearchParams({ rank: voteRank, platform: votePlatform });
     const scoreText = score === undefined ? "" : " Its Team-Up score is " + score + "% in " + voteRank + " on " + votePlatform + ".";
     const caption = "I voted for " + selectedAbility.name + " as " + hero.name + "'s better Team-Up." + scoreText + " Cast yours: " + url;
@@ -479,7 +478,7 @@ export default function Home({ roleFilter, locale = "en", initialResults }: { ro
         <strong>{locale === "es" ? "TEMPORADA 11.5 · DRÁCULA LLEGA EL 11 DE DICIEMBRE" : "SEASON 11.5 · DRACULA ARRIVES DECEMBER 11"}</strong>
         <a href={season115ChangesPath}>{locale === "es" ? "VER CAMBIOS S11.5 →" : "VIEW S11.5 CHANGES →"}</a>
       </aside>
-      <header className="topbar" style={{ "--rank-accent": rankColors[activeRankIcon] } as CSSProperties}>
+      <header className="topbar" style={{ "--rank-accent": rankColors[selectedRank] } as CSSProperties}>
         <a className="brand" href={roleFilter ? path("/") : "#top"} aria-label="Rivals Team-Ups home">
           <span className="brand-mark">R</span>
           <span><strong>RIVALS</strong><small>TEAM-UPS</small></span>
@@ -495,14 +494,14 @@ export default function Home({ roleFilter, locale = "en", initialResults }: { ro
         <div className="header-rank-menu" ref={headerRankMenuRef}>
           <button
             className="header-stats header-rank-only"
-            style={{ "--rank-accent": rankColors[activeRankIcon] } as CSSProperties}
+            style={{ "--rank-accent": rankColors[selectedRank] } as CSSProperties}
             type="button"
             aria-label={`${locale === "es" ? "Cambiar rango" : "Change rank"}. ${tx(selectedRank)} ${locale === "es" ? "seleccionado" : "selected"}.`}
             aria-expanded={headerRankMenuOpen}
             aria-controls="header-rank-picker"
             onClick={() => setHeaderRankMenuOpen((open) => !open)}
           >
-            <img src={activeRankIcon === "All Ranks" ? "/rivals-icon.ico" : rankImages[activeRankIcon]} alt="" />
+            <img src={selectedRank === "All Ranks" ? "/rivals-icon.ico" : rankImages[selectedRank]} alt="" />
             <div><small>{locale === "es" ? "CAMBIAR RANGO" : "CHANGE RANK"}</small><span>{tx(selectedRank).toUpperCase()}</span></div>
             <b aria-hidden="true">⌄</b>
           </button>
@@ -511,14 +510,14 @@ export default function Home({ roleFilter, locale = "en", initialResults }: { ro
             <nav>
               {resultRanks.map((rank) => <button
                 className={selectedRank === rank ? "is-active" : ""}
-                style={{ "--rank-option-accent": rankColors[baseRank(rank)] } as CSSProperties}
+                style={{ "--rank-option-accent": rankColors[rank] } as CSSProperties}
                 type="button"
                 role="menuitemradio"
                 aria-checked={selectedRank === rank}
                 onClick={() => { setSelectedRank(rank); setHeaderRankMenuOpen(false); }}
                 key={rank}
               >
-                <img src={rank === "All Ranks" ? "/rivals-icon.ico" : rankImages[baseRank(rank) as PlayerRank]} alt="" />
+                <img src={rank === "All Ranks" ? "/rivals-icon.ico" : rankImages[rank]} alt="" />
                 <span>{tx(rank)}</span>
                 {selectedRank === rank && <b aria-hidden="true">✓</b>}
               </button>)}
@@ -564,13 +563,13 @@ export default function Home({ roleFilter, locale = "en", initialResults }: { ro
           <p className="intro-copy">{locale === "es" ? (roleFilter ? `Compara todos los Team-Ups de ${tx(roleFilter).toLowerCase()}, filtra los resultados por rango y plataforma, consulta los efectos mejorados y vota por tus habilidades favoritas.` : "Compara todos los Team-Ups de Marvel Rivals, filtra los resultados por rango y plataforma, y descubre qué combinaciones de héroe ancla prefieren los jugadores.") : (roleFilter ? `Compare every ${roleFilter} Team-Up, filter results by competitive rank and platform, preview Enhanced effects, and vote for the abilities you trust.` : "Compare every Marvel Rivals teamup, filter Team-Up scores by rank and platform, and discover which anchor combinations players prefer.")}</p>
           {!roleFilter && <div className="intro-actions"><button type="button" onClick={() => { document.getElementById("directory-controls")?.scrollIntoView({ behavior: "smooth" }); window.setTimeout(() => document.getElementById("hero-search")?.focus(), 450); }}>{locale === "es" ? "BUSCAR MI HÉROE" : "FIND MY HERO"} <b>⌕</b></button><a href="mailto:neckbearddev@gmail.com?subject=Rivals%20Team-Ups%20Feature%20Request">{locale === "es" ? "SOLICITAR UNA FUNCIÓN" : "REQUEST A FEATURE"}</a></div>}
         </div>
-        {roleFilter && <div className="how-to-vote rank-insight" style={{ "--rank-accent": rankColors[activeRankIcon] } as CSSProperties}>
+        {roleFilter && <div className="how-to-vote rank-insight" style={{ "--rank-accent": rankColors[selectedRank] } as CSSProperties}>
           <div className="rank-insight-topline">
             <div className="rank-insight-kicker"><span>{tx("LIVE RANK INSIGHT")}</span><b>S11.5 · {locale === "es" ? "ACUMULADO" : "CUMULATIVE"}</b></div>
             <div className="rank-insight-platforms" role="group" aria-label="Gaming platform"><button className={platform === "PC" ? "is-active" : ""} type="button" onClick={() => choosePlatform("PC")}>PC</button><button className={platform === "Console" ? "is-active" : ""} type="button" onClick={() => choosePlatform("Console")}>{locale === "es" ? "CONSOLA" : "CONSOLE"}</button></div>
           </div>
           <div className="rank-insight-main">
-            <img className="rank-insight-icon" src={selectedRank === "All Ranks" ? "/rivals-icon.ico" : rankImages[activeRankIcon as PlayerRank]} alt="" />
+            <img className="rank-insight-icon" src={selectedRank === "All Ranks" ? "/rivals-icon.ico" : rankImages[selectedRank]} alt="" />
             <div className="rank-insight-title"><strong>{tx(selectedRank)}</strong><p>{locale === "es" ? `${resultWindow === "recent" ? "Últimos 30 días" : "Todos los resultados"} · ${platform} · ${selectedRank === "All Ranks" ? "Comunidad competitiva" : `Rango ${tx(selectedRank)}`}` : `${resultWindow === "recent" ? "Last 30 days" : "All-time results"} · ${platform} · ${selectedRank === "All Ranks" ? "Full ranked community" : `${selectedRank} players`}`}</p></div>
           </div>
           <div className="rank-insight-footer"><span>{locale === "es" ? "PERÍODO DE VOTACIÓN" : "VOTE WINDOW"}</span><div role="group" aria-label={locale === "es" ? "Ventana de resultados" : "Result window"}><button className={resultWindow === "all" ? "is-active" : ""} type="button" onClick={() => setResultWindow("all")}>{tx("ALL-TIME")}</button><button className={resultWindow === "recent" ? "is-active" : ""} type="button" onClick={() => setResultWindow("recent")}>{tx("LAST 30 DAYS")}</button></div></div>
@@ -605,10 +604,10 @@ export default function Home({ roleFilter, locale = "en", initialResults }: { ro
         <button className="visit-toast-dismiss" type="button" onClick={() => setVisitToastVisible(false)} aria-label={locale === "es" ? "Cerrar resumen de visita" : "Dismiss visit summary"}>×</button>
       </aside>}
 
-      <section className="control-deck" id="directory-controls" style={{ "--rank-accent": rankColors[activeRankIcon] } as CSSProperties} aria-label="Directory controls">
+      <section className="control-deck" id="directory-controls" style={{ "--rank-accent": rankColors[selectedRank] } as CSSProperties} aria-label="Directory controls">
         <div className="directory-toolbar" aria-label={locale === "es" ? "Controles de resultados" : "Result controls"}>
           <div className="directory-context">
-            <img src={activeRankIcon === "All Ranks" ? "/rivals-icon.ico" : rankImages[activeRankIcon]} alt="" />
+            <img src={selectedRank === "All Ranks" ? "/rivals-icon.ico" : rankImages[selectedRank]} alt="" />
             <span><small>{locale === "es" ? "VIENDO" : "VIEWING"}</small><strong>{tx(selectedRank)}</strong></span>
           </div>
           <div className="directory-toolbar-group"><span>{locale === "es" ? "PLATAFORMA" : "PLATFORM"}</span><div className="rank-insight-platforms" role="group" aria-label="Gaming platform"><button className={platform === "PC" ? "is-active" : ""} type="button" onClick={() => choosePlatform("PC")}>PC</button><button className={platform === "Console" ? "is-active" : ""} type="button" onClick={() => choosePlatform("Console")}>{locale === "es" ? "CONSOLA" : "CONSOLE"}</button></div></div>
@@ -649,7 +648,7 @@ export default function Home({ roleFilter, locale = "en", initialResults }: { ro
           <div className="rank-scale" role="group" aria-label={locale === "es" ? "Filtro por rango" : "Rank filter"}>
             {resultRanks.map((rank, index) => (
               <button className={selectedRank === rank ? "is-active" : ""} type="button" onClick={() => setSelectedRank(rank)} key={rank}>
-                {rank === "All Ranks" ? <img className="all-ranks-icon" src="/rivals-icon.ico" alt="Marvel Rivals" /> : <img src={rankImages[baseRank(rank) as PlayerRank]} alt="" />}
+                {rank === "All Ranks" ? <img className="all-ranks-icon" src="/rivals-icon.ico" alt="Marvel Rivals" /> : <img src={rankImages[rank]} alt="" />}
                 <i>{index === 0 ? "00" : String(index).padStart(2, "0")}</i><span>{tx(rank)}</span>
               </button>
             ))}

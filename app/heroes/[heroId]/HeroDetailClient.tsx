@@ -6,7 +6,7 @@ import heroesEsJson from "@/src/data/heroes-es.json";
 import heroGuidesJson from "@/src/data/hero-guides.json";
 import { RANKS, type Hero, type HeroesData, type PlayerRank, type TeamUpAbility } from "@/src/types";
 import { localePath, translate, type SiteLocale } from "@/src/i18n";
-import { baseRank, isResultRank, leaderIndex, resultRanks, type ResultPlatform as Platform, type ResultRank, type ResultWindow, type TeamUpResults } from "@/src/teamup-results";
+import { isResultRank, leaderIndex, resultRanks, type ResultPlatform as Platform, type ResultRank, type ResultWindow, type TeamUpResultView } from "@/src/teamup-results";
 import { useTeamUpResults } from "../../useTeamUpResults";
 import { TeamUpScoreNote } from "../../TeamUpScoreNote";
 import { portraitsWithSidePadding } from "@/src/hero-portraits";
@@ -86,7 +86,7 @@ function decodeHtmlEntities(value: string) {
     .replace(/&#x([\da-f]+);/gi, (_, code) => String.fromCodePoint(Number.parseInt(code, 16)));
 }
 
-export default function HeroDetailClient({ hero, locale = "en", initialResults }: { hero: Hero; locale?: SiteLocale; initialResults: TeamUpResults }) {
+export default function HeroDetailClient({ hero, locale = "en", initialView }: { hero: Hero; locale?: SiteLocale; initialView: TeamUpResultView }) {
   const featuredGuide = heroGuides.find((guide) => guide.heroId === hero.id);
   const featuredCreator = featuredGuide ? heroGuideData.creators[featuredGuide.creatorId] : undefined;
   const tx = (value: string) => translate(locale, value);
@@ -140,8 +140,7 @@ export default function HeroDetailClient({ hero, locale = "en", initialResults }
   const [voteCelebrating, setVoteCelebrating] = useState(false);
   const [showEnhancedDiscovery, setShowEnhancedDiscovery] = useState(false);
   const [guideSoundOn, setGuideSoundOn] = useState(false);
-  const activeRankIcon = baseRank(selectedRank);
-  const { results, refresh } = useTeamUpResults({ "PC:all": initialResults }, platform, resultWindow);
+  const { results, voteTotals, refresh } = useTeamUpResults({ "PC:all": initialView }, platform, resultWindow, hero.id);
   const directoryPath = path("/") + "?" + new URLSearchParams({ rank: selectedRank, platform, window: resultWindow }) + "#hero-" + hero.id;
 
   useEffect(() => {
@@ -202,7 +201,7 @@ export default function HeroDetailClient({ hero, locale = "en", initialResults }
     setPendingAbility(ability);
     setVoteStatus("");
     setVoteCelebrating(false);
-    setVoteRank(selectedRank === "All Ranks" ? (RANKS.includes(savedRank as PlayerRank) ? savedRank as PlayerRank : "") : baseRank(selectedRank) as PlayerRank);
+    setVoteRank(selectedRank === "All Ranks" ? (RANKS.includes(savedRank as PlayerRank) ? savedRank as PlayerRank : "") : selectedRank);
     setVotePlatform(savedPlatform === "PC" || savedPlatform === "Console" ? savedPlatform : platform);
   }
 
@@ -265,7 +264,7 @@ export default function HeroDetailClient({ hero, locale = "en", initialResults }
   const featuredInsight = insights[0];
 
   return (
-    <main className={`detail-shell detail-${hero.role.toLowerCase()}`} style={{ "--rank-accent": rankColors[activeRankIcon] } as CSSProperties}>
+    <main className={`detail-shell detail-${hero.role.toLowerCase()}`} style={{ "--rank-accent": rankColors[selectedRank] } as CSSProperties}>
       <header className="topbar detail-topbar">
         <a className="brand" href={path("/")} aria-label="Rivals Team-Up Meta home">
           <span className="brand-mark">R</span>
@@ -313,10 +312,10 @@ export default function HeroDetailClient({ hero, locale = "en", initialResults }
           <p>{locale === "es" ? `${featuredGuide ? `Mira la guía de ${localizedHeroName(hero)} y compara` : "Compara"} ${localizedAbility(hero.teamUpAbilities[0]).name} con ${localizedAbility(hero.teamUpAbilities[1]).name} y vota con la comunidad de la Temporada 11.5.` : <>{featuredGuide ? `Watch the ${hero.name} guide, then compare` : "Compare"} {hero.teamUpAbilities[0].name} with {hero.teamUpAbilities[1].name}, and vote with the Season 11.5 community.</>}</p>
           <div className="detail-summary-grid detail-summary-grid--scores">
             <div><span>{locale === "es" ? "TEAM-UP LÍDER" : "LEADING TEAM-UP"}</span><strong>{leader?.name ?? (scores ? (locale === "es" ? "Empate" : "Tied") : "—")}</strong></div>
-            <div><span>{locale === "es" ? "VENTAJA" : "SCORE GAP"}</span><strong>{scores ? Math.abs(scores[0] - scores[1]) + " pp" : "—"}</strong></div>
+            <div><span>{tx("TOTAL VOTES")}</span><strong>{voteTotals?.[selectedRank]?.toLocaleString(locale) ?? "—"}</strong></div>
           </div>
           <div className="detail-rank-selector" role="group" aria-label={locale === "es" ? "Filtrar por rango" : "Filter by rank"}>
-            {resultRanks.map((rank) => <button className={selectedRank === rank ? "is-active" : ""} aria-pressed={selectedRank === rank} type="button" onClick={() => setSelectedRank(rank)} key={rank}><img src={rank === "All Ranks" ? "/rivals-icon.ico" : rankImages[baseRank(rank) as PlayerRank]} alt="" /><span>{rank === "All Ranks" ? tx("All") : tx(rank)}</span></button>)}
+            {resultRanks.map((rank) => <button className={selectedRank === rank ? "is-active" : ""} aria-pressed={selectedRank === rank} type="button" onClick={() => setSelectedRank(rank)} key={rank}><img src={rank === "All Ranks" ? "/rivals-icon.ico" : rankImages[rank]} alt="" /><span>{rank === "All Ranks" ? tx("All") : tx(rank)}</span></button>)}
           </div>
           {featuredInsight && <blockquote className="featured-insight">
             <p>“{featuredInsight.body}”</p>
@@ -410,10 +409,10 @@ export default function HeroDetailClient({ hero, locale = "en", initialResults }
 
         <div className="detail-section-heading"><div><h2>{tx("Detailed rank breakdown")}</h2></div><p>{locale === "es" ? "Puntuación por rango competitivo." : "Team-Up scores by competitive rank."}</p></div>
         <div className="rank-breakdown">
-          {resultRanks.slice(1).map((rank) => {
+          {RANKS.map((rank) => {
             const rankScores = heroScores?.[rank];
             return <article key={rank}>
-              <div className="breakdown-rank"><img src={rankImages[baseRank(rank) as PlayerRank]} alt="" /><strong>{tx(rank)}</strong></div>
+              <div className="breakdown-rank"><img src={rankImages[rank]} alt="" /><strong>{tx(rank)}</strong></div>
               <div className="breakdown-bars">
                 {hero.teamUpAbilities.map((ability, index) => <div className={rankScores ? "" : "is-empty"} key={ability.id}>
                   <span><b>{localizedAbility(ability).name}</b><em>{rankScores ? rankScores[index] + "%" : "—"}</em></span>

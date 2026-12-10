@@ -4231,11 +4231,6 @@ body{background:var(--s105-bg);color:var(--s105-text)}
   text-decoration: underline;
 }
 
-.rank-scale {
-  grid-template-columns: repeat(14, minmax(76px, 1fr));
-  overflow-x: auto;
-}
-
 .detail-summary-grid--scores {
   grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
 }
@@ -4246,11 +4241,6 @@ body{background:var(--s105-bg);color:var(--s105-text)}
 
 .detail-copy {
   min-width: 0;
-}
-
-.detail-rank-selector {
-  grid-template-columns: repeat(14, minmax(59px, 1fr));
-  overflow-x: auto;
 }
 
 .patch-table > a {
