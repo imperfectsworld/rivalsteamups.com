@@ -1981,6 +1981,17 @@ footer {
   filter: drop-shadow(0 20px 30px rgba(0, 0, 0, .5));
 }
 
+.detail-portrait--padded-art {
+  min-height: clamp(500px, 52vw, 620px);
+  overflow: hidden;
+}
+
+.detail-portrait--padded-art img {
+  width: 150%;
+  max-width: none;
+  inset-inline: -25%;
+}
+
 .detail-content {
   --detail-panel-padding: 25px;
   --detail-section-gap: clamp(24px, 4vw, 40px);

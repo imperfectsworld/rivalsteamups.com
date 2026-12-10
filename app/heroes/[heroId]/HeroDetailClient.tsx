@@ -7,6 +7,7 @@ import heroGuidesJson from "@/src/data/hero-guides.json";
 import { RANKS, type Hero, type HeroesData, type PlayerRank, type TeamUpAbility } from "@/src/types";
 import { localePath, translate, type SiteLocale } from "@/src/i18n";
 import { MIN_VERDICT_VOTES } from "@/src/teamup-analysis";
+import { portraitsWithSidePadding } from "@/src/hero-portraits";
 
 type LiveVotes = Record<string, Record<string, number>>;
 type DetailRank = "All Ranks" | PlayerRank;
@@ -350,7 +351,9 @@ export default function HeroDetailClient({ hero, locale = "en", initialVotes = {
             <a href="#hero-insights">VIEW MORE INSIGHTS ↓</a>
           </blockquote>}
         </div>
-        <div className="detail-portrait"><img src={`/portraits/${hero.id}.webp`} alt={`${hero.name} full hero portrait`} /></div>
+        <div className={portraitsWithSidePadding.has(hero.id) ? "detail-portrait detail-portrait--padded-art" : "detail-portrait"}>
+          <img src={`/portraits/${hero.id}.webp`} alt={`${hero.name} full hero portrait`} />
+        </div>
       </section>
 
       <section className="detail-content">
