@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { season115ChangesPath } from "@/src/season-11-5";
 
 /* eslint-disable @next/next/no-img-element */
 
@@ -56,12 +57,12 @@ export default function Season11TeamUpChangesPage() {
       <section className="season-changes-hero">
         <p className="eyebrow">REVIEWED NOVEMBER 11, 2026 · SEASON 11</p>
         <h1>Season 11<br/><span>Team-Up changes</span></h1>
-        <p>Season 11 begins November 13 at 09:00 UTC. Fifteen existing heroes receive Team-Up balance adjustments. This page records what changed and which directory descriptions were revised.</p>
-        <div><Link href="/">VIEW TEAM-UP DIRECTORY →</Link><Link href="/patches">VIEW LIVE VOTE REPORT →</Link></div>
+        <p>Season 11 began November 13 at 09:00 UTC. This archive records the Team-Up balance adjustments from that launch.</p>
+        <div><Link href={season115ChangesPath}>VIEW SEASON 11.5 CHANGES</Link><Link href="/">VIEW TEAM-UP DIRECTORY</Link></div>
       </section>
 
       <section className="season-change-list" aria-labelledby="changed-heroes-title">
-        <div className="season-change-heading"><div><p className="eyebrow">DIRECTORY AUDIT</p><h2 id="changed-heroes-title">15 updated heroes</h2></div><p>Heroes below carry a <strong>✦ S11 UPDATED</strong> marker in the directory. Copy was rewritten where the mechanic changed; number-only adjustments are marked without adding cooldown or damage clutter to the cards.</p></div>
+        <div className="season-change-heading"><div><p className="eyebrow">SEASON 11 ARCHIVE</p><h2 id="changed-heroes-title">15 updated heroes</h2></div><p>These heroes received Team-Up adjustments at the Season 11 launch.</p></div>
         <div className="season-change-grid">
           {changedHeroes.map((hero) => <article className={`season-change-card is-${hero.status}`} key={hero.id}>
             <span className="change-impact">

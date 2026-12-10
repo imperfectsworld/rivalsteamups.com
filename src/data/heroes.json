@@ -1,6 +1,29 @@
 {
   "heroes": [
     {
+      "id": "dracula",
+      "name": "Dracula",
+      "role": "Vanguard",
+      "teamUpAbilities": [
+        {
+          "id": "dracula-vampiric-verses",
+          "slot": "A",
+          "name": "Vampiric Verses",
+          "anchorPartner": "Doctor Strange",
+          "baseDescription": "Launch piercing blood swords that damage enemies and apply Corrosion. The swords stop and spin when they reach maximum range or hit terrain.",
+          "enhancedDescription": "When teaming up with Doctor Strange, recast to recall the swords, damaging and applying Corrosion to enemies in their return path."
+        },
+        {
+          "id": "dracula-feast-of-fangs",
+          "slot": "B",
+          "name": "Feast of Fangs",
+          "anchorPartner": "Wolverine",
+          "baseDescription": "Passively generate Blood for a short time when Dracula's Health drops below half.",
+          "enhancedDescription": "When teaming up with Wolverine, Dracula can hold more Blood Crystals and generates more Blood when his Health drops below half."
+        }
+      ]
+    },
+    {
       "id": "adam-warlock",
       "name": "Adam Warlock",
       "role": "Strategist",
@@ -102,7 +125,7 @@
           "slot": "A",
           "name": "Voltaic Union",
           "anchorPartner": "Thor",
-          "baseDescription": "Modifies Sentinel Strike into a Lightning Shield projectile. After landing two hits, Captain America launches the piercing Lightning Shield four times.",
+          "baseDescription": "After two Sentinel Strike hits, Captain America throws four piercing Lightning Shields that home in like his regular shield throws.",
           "enhancedDescription": "When teaming up with Thor, the lightning energy imbued in the shield intensifies. Each hit from the Lightning Shield triggers an extra burst of damage in the surrounding area."
         },
         {
@@ -286,7 +309,7 @@
           "slot": "A",
           "name": "Guardian of the Deep",
           "anchorPartner": "Venom",
-          "baseDescription": "Shoot out healing tendrils; linked allies receive Continuous Healing, and excess healing is converted into Bonus Health.",
+          "baseDescription": "Send out tendrils that provide Continuous Healing to linked allies and turn excess healing into Bonus Health. Enemy barriers block the effect.",
           "enhancedDescription": "When teaming up with Venom, symbiote tendrils can also lash out at nearby enemies within range, inflicting continuous damage."
         },
         {
@@ -907,7 +930,7 @@
           "slot": "A",
           "name": "Circle of Life",
           "anchorPartner": "Hela",
-          "baseDescription": "Psionic Detonation is replaced by Phoenix Netherfire, applying a Telekinetic Mark to the targeted location. Upon hitting, it triggers an initial small explosion that briefly Stuns enemies, followed by two larger explosions that apply a Healing Reduction effect. Every single blast inflicts Sparks onto the enemies.",
+          "baseDescription": "Replaces Psionic Detonation with Phoenix Netherfire, which has a shorter cooldown and applies a Telekinetic Mark to the target area. The first explosion briefly Stuns enemies, then two larger explosions follow. All three apply Sparks.",
           "enhancedDescription": "When teaming up with Hela, every blast in the sequence applies multiple stacks of Sparks to enemies caught within."
         },
         {
@@ -1007,7 +1030,7 @@
           "slot": "B",
           "name": "Sparkling Staff",
           "anchorPartner": "Jubilee",
-          "baseDescription": "Twirl your firework-energy enhanced bo staff. The radiating firework sparks provide healing to nearby allies. Concurrently, the staff deals damage to close-range enemies, and the rapid spinning blocks incoming damage from most projectiles.",
+          "baseDescription": "Spin a firework-charged staff to heal nearby allies and damage enemies in close range. Deflecting a projectile restores a card to Gambit's hand.",
           "enhancedDescription": "When teaming up with Jubilee, both Bayou Bash and Big Easy Impact gain an additional Continuous Healing aura."
         }
       ]
@@ -1114,7 +1137,7 @@
           "slot": "A",
           "name": "Prehistoric Trap",
           "anchorPartner": "Devil Dinosaur",
-          "baseDescription": "After deploying the Smoky Snare trap, Diablo will monitor the area. If enemies approach, Diablo Immobilizes and Damages them. He also releases a lethal gas, causing continuous area damage.",
+          "baseDescription": "Deploy a visible Smoky Snare that cannot be destroyed once set until triggered. When enemies approach, Diablo Immobilizes and damages them, then releases gas that deals continuous area damage.",
           "enhancedDescription": "When teaming up with Devil Dinosaur, deploying Smoky Snare reduces its cooldown."
         },
         {
@@ -1191,7 +1214,7 @@
           "slot": "B",
           "name": "Kinetic Kin",
           "anchorPartner": "Gambit",
-          "baseDescription": "Release stored kinetic energy to enter an enhanced state for a duration. While active, Cyclops gains significantly increased movement speed and jump height.",
+          "baseDescription": "Passively increases the attack speed of Optic Blast and Concussive Beam. Activate to release stored kinetic energy and briefly gain movement speed and jump height.",
           "enhancedDescription": "When teaming up with Gambit, during the enhanced state, the attack speeds for both Optic Blast and Concussive Beam are increased."
         }
       ]
@@ -1237,7 +1260,7 @@
           "slot": "B",
           "name": "New Moon's Shadow",
           "anchorPartner": "Moon Knight",
-          "baseDescription": "Enhances Abyssal Veil into a Lunar Barrier that blocks projectiles. Upon breaking, it detonates, damaging enemies and applying Damage and Healing Reduction. Enemies passing through take damage and are briefly Blinded.",
+          "baseDescription": "Upgrades Abyssal Veil into a Lunar Barrier that blocks projectiles. The barrier damages enemies who pass through it and explodes for area damage when destroyed.",
           "enhancedDescription": "When teaming up with Moon Knight, the Lunar Barrier has greater shield value, and The Hood's attacks that pass through it gain a bounce effect."
         }
       ]
