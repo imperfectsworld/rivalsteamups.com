@@ -6,7 +6,7 @@ import heroesEsJson from "@/src/data/heroes-es.json";
 import { RANKS, type Hero, type HeroRole, type HeroesData, type PlayerRank, type TeamUpAbility } from "@/src/types";
 import { localePath, translate, type SiteLocale } from "@/src/i18n";
 import { season115Changes, season115ChangesPath } from "@/src/season-11-5";
-import { isResultRank, leaderIndex, matchSource, resultRanks, type ResultPlatform as Platform, type ResultRank, type ResultMode, type ResultWindow, type TeamUpResults } from "@/src/teamup-results";
+import { isMatchRank, isResultRank, leaderIndex, matchSource, resultRanks, type ResultPlatform as Platform, type ResultRank, type ResultMode, type ResultWindow, type TeamUpResults } from "@/src/teamup-results";
 import { fetchTeamUpResults, useTeamUpResults } from "./useTeamUpResults";
 import { ResultModeSwitch, TeamUpScoreNote } from "./TeamUpScoreNote";
 
@@ -105,7 +105,7 @@ export default function Home({ roleFilter, locale = "en", initialResults }: { ro
   const [voteCelebrating, setVoteCelebrating] = useState(false);
   const [shareStatus, setShareStatus] = useState("");
   const [votedHeroIds, setVotedHeroIds] = useState<string[]>([]);
-  const [mode, setMode] = useState<ResultMode>("matches");
+  const [preferredMode, setMode] = useState<ResultMode>("matches");
   const [resultWindow, setResultWindow] = useState<ResultWindow>("all");
   const [showMobileSearch, setShowMobileSearch] = useState(false);
   const [collapsedRoles, setCollapsedRoles] = useState<Record<HeroRole, boolean>>({ Vanguard: false, Duelist: false, Strategist: false });
@@ -116,6 +116,8 @@ export default function Home({ roleFilter, locale = "en", initialResults }: { ro
   const [visitChanges, setVisitChanges] = useState<VisitChanges | null>(null);
   const [visitToastVisible, setVisitToastVisible] = useState(false);
   const [headerRankMenuOpen, setHeaderRankMenuOpen] = useState(false);
+  const matchAvailable = isMatchRank(selectedRank);
+  const mode = matchAvailable ? preferredMode : "community";
   const showingMatches = mode === "matches";
   const { results, refresh } = useTeamUpResults({ "matches:PC:all": { results: initialResults } }, platform, showingMatches ? "all" : resultWindow, mode);
   const visitCaptured = useRef(false);
@@ -125,7 +127,7 @@ export default function Home({ roleFilter, locale = "en", initialResults }: { ro
   function heroDetailsPath(heroId: string) {
     const href = path("/heroes/" + heroId);
     if (selectedRank === "All Ranks" && platform === "PC" && showingMatches) return href;
-    return href + "?" + new URLSearchParams({ rank: selectedRank, platform, mode, window: showingMatches ? "all" : resultWindow });
+    return href + "?" + new URLSearchParams({ rank: selectedRank, platform, mode: preferredMode, window: resultWindow });
   }
 
   useEffect(() => {
@@ -608,7 +610,7 @@ export default function Home({ roleFilter, locale = "en", initialResults }: { ro
       </aside>}
 
       <section className="control-deck" id="directory-controls" style={{ "--rank-accent": rankColors[selectedRank] } as CSSProperties} aria-label="Directory controls">
-        <ResultModeSwitch mode={mode} onChange={setMode} locale={locale} />
+        <ResultModeSwitch mode={mode} onChange={setMode} matchAvailable={matchAvailable} locale={locale} />
         <div className={`directory-toolbar${showingMatches ? " directory-toolbar--matches" : ""}`} aria-label={locale === "es" ? "Controles de resultados" : "Result controls"}>
           <div className="directory-context">
             <img src={selectedRank === "All Ranks" ? "/rivals-icon.ico" : rankImages[selectedRank]} alt="" />
@@ -658,7 +660,7 @@ export default function Home({ roleFilter, locale = "en", initialResults }: { ro
             ))}
           </div>
         </div>
-        <TeamUpScoreNote mode={mode} locale={locale} />
+        <TeamUpScoreNote mode={mode} matchAvailable={matchAvailable} locale={locale} />
       </section>
 
       <section className="directory" aria-label="Hero Team-Up directory">

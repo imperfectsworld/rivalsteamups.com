@@ -2,6 +2,8 @@ import { RANKS } from "./types";
 export { default as matchSource } from "./data/match-source.json";
 
 export const resultRanks = ["All Ranks", ...RANKS] as const;
+const matchRanks = ["All Ranks", "Diamond", "Diamond+", "Grandmaster", "Grandmaster+", "Celestial", "Celestial+", "Eternity+"] as const;
+export type MatchRank = (typeof matchRanks)[number];
 export type ResultRank = (typeof resultRanks)[number];
 export type ResultPlatform = "PC" | "Console";
 export type ResultWindow = "all" | "recent";
@@ -12,6 +14,10 @@ export type TeamUpResultView = { results: TeamUpResults; sampleTotals?: Partial<
 
 export function isResultRank(value: string | null): value is ResultRank {
   return resultRanks.some((rank) => rank === value);
+}
+
+export function isMatchRank(value: string): value is MatchRank {
+  return matchRanks.some((rank) => rank === value);
 }
 
 export function resultShares(counts: ScorePair): ScorePair | undefined {

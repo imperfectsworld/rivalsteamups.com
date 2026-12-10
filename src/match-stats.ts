@@ -1,16 +1,11 @@
 import snapshotJson from "./data/match-stats.json";
+import type { MatchRank } from "./teamup-results";
 import type { TeamUpAbility } from "./types";
 
-export const matchRanks = ["All Ranks", "Diamond", "Diamond+", "Grandmaster", "Grandmaster+", "Celestial", "Celestial+", "Eternity+"] as const;
-export type MatchRank = (typeof matchRanks)[number];
 type MatchPlatform = "PC" | "Console";
 
 const capturedAbilities: Record<string, string[] | undefined> = snapshotJson.abilities;
 const matchStats: Record<MatchPlatform, Record<MatchRank, Record<string, number[] | undefined>>> = snapshotJson.stats;
-
-export function isMatchRank(value: string): value is MatchRank {
-  return matchRanks.some((rank) => rank === value);
-}
 
 function normalizeName(name: string) {
   return name.toLowerCase().replace(/[^a-z0-9]/g, "").replace(/^hellyeahhoney$/, "helyeahhoney");

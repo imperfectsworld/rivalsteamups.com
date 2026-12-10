@@ -4256,6 +4256,11 @@ body{background:var(--s105-bg);color:var(--s105-text)}
   color: #061018;
 }
 
+.result-mode-switch button:disabled {
+  opacity: .55;
+  cursor: default;
+}
+
 @media (width > 980px) {
   .directory-toolbar--matches {
     grid-template-columns: auto auto minmax(150px, 1fr) auto;

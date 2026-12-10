@@ -1,6 +1,6 @@
 import heroesJson from "@/src/data/heroes.json";
-import { getMatchResult, isMatchRank } from "@/src/match-stats";
-import { resultShares, resultRanks, type ResultMode, type ResultPlatform, type ResultRank, type ResultWindow, type ScorePair, type TeamUpResultView, type TeamUpResults } from "@/src/teamup-results";
+import { getMatchResult } from "@/src/match-stats";
+import { isMatchRank, resultShares, resultRanks, type ResultMode, type ResultPlatform, type ResultRank, type ResultWindow, type ScorePair, type TeamUpResultView, type TeamUpResults } from "@/src/teamup-results";
 import { RANKS, type Hero, type HeroesData, type PlayerRank } from "@/src/types";
 import { getVoteRows, groupVoteRows, type GroupedVotes } from "./vote-data";
 
