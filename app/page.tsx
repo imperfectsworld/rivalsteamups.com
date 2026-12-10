@@ -13,12 +13,12 @@ export default async function Page() {
   const resultsData = {
     "@context": "https://schema.org",
     "@type": "Dataset",
-    name: "Marvel Rivals Team-Up scores",
-    description: "Weighted Team-Up results derived from community votes and tracked match picks. Scores shown here are for PC across all ranks.",
+    name: "Marvel Rivals Team-Up match pick rates",
+    description: "Rivals Data Season 11 match pick rates for PC across all ranks.",
     url: "https://rivalsteamups.com/",
     dateModified: "2026-12-09",
     creator: { "@type": "Person", name: "DeAngelo Robinson" },
-    measurementTechnique: "Weighted shares of community votes and tracked match picks.",
+    measurementTechnique: "Share of tracked picks for each Team-Up in the Rivals Data snapshot.",
     variableMeasured: heroes.flatMap((hero) => hero.teamUpAbilities.flatMap((ability, index) => initialResults[hero.id]?.["All Ranks"] ? [{
       "@type": "PropertyValue",
       name: `${hero.name} — ${ability.name}`,

@@ -6,9 +6,9 @@ import heroesEsJson from "@/src/data/heroes-es.json";
 import heroGuidesJson from "@/src/data/hero-guides.json";
 import { RANKS, type Hero, type HeroesData, type PlayerRank, type TeamUpAbility } from "@/src/types";
 import { localePath, translate, type SiteLocale } from "@/src/i18n";
-import { isResultRank, leaderIndex, resultRanks, type ResultPlatform as Platform, type ResultRank, type ResultWindow, type TeamUpResultView } from "@/src/teamup-results";
+import { isResultRank, leaderIndex, matchSource, resultRanks, type ResultPlatform as Platform, type ResultRank, type ResultMode, type ResultWindow, type TeamUpResultView } from "@/src/teamup-results";
 import { useTeamUpResults } from "../../useTeamUpResults";
-import { TeamUpScoreNote } from "../../TeamUpScoreNote";
+import { ResultModeSwitch, TeamUpScoreNote } from "../../TeamUpScoreNote";
 import { portraitsWithSidePadding } from "@/src/hero-portraits";
 
 type Insight = { id: number; displayName: string; rank: string | null; patch: string; platform: Platform; body: string; createdAt: string; score: number; flags: number };
@@ -125,6 +125,7 @@ export default function HeroDetailClient({ hero, locale = "en", initialView }: {
     },
   } : null;
   const [selectedRank, setSelectedRank] = useState<ResultRank>("All Ranks");
+  const [mode, setMode] = useState<ResultMode>("matches");
   const [resultWindow, setResultWindow] = useState<ResultWindow>("all");
   const [insights, setInsights] = useState<Insight[]>([]);
   const [insightName, setInsightName] = useState("");
@@ -140,13 +141,16 @@ export default function HeroDetailClient({ hero, locale = "en", initialView }: {
   const [voteCelebrating, setVoteCelebrating] = useState(false);
   const [showEnhancedDiscovery, setShowEnhancedDiscovery] = useState(false);
   const [guideSoundOn, setGuideSoundOn] = useState(false);
-  const { results, voteTotals, refresh } = useTeamUpResults({ "PC:all": initialView }, platform, resultWindow, hero.id);
-  const directoryPath = path("/") + "?" + new URLSearchParams({ rank: selectedRank, platform, window: resultWindow }) + "#hero-" + hero.id;
+  const showingMatches = mode === "matches";
+  const { results, sampleTotals, refresh } = useTeamUpResults({ "matches:PC:all": initialView }, platform, showingMatches ? "all" : resultWindow, mode, hero.id);
+  const leaderLabel = showingMatches ? (locale === "es" ? "MÁS POPULAR" : "MOST POPULAR") : tx("COMMUNITY CHOICE");
+  const directoryPath = path("/") + "?" + new URLSearchParams({ rank: selectedRank, platform, mode, window: showingMatches ? "all" : resultWindow }) + "#hero-" + hero.id;
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const linkedPlatform = params.get("platform");
     const linkedRank = params.get("rank");
+    if (params.get("mode") === "community") setMode("community");
     if (isResultRank(linkedRank)) setSelectedRank(linkedRank);
     if (params.get("window") === "recent") setResultWindow("recent");
     if (linkedPlatform === "PC" || linkedPlatform === "Console") setPlatform(linkedPlatform);
@@ -226,7 +230,7 @@ export default function HeroDetailClient({ hero, locale = "en", initialView }: {
       localStorage.setItem(votedHeroesStorageKey, JSON.stringify(next));
       setVoteStatus("Vote counted!");
       setVoteCelebrating(true);
-      await refresh(votePlatform, resultWindow);
+      await refresh(votePlatform, resultWindow, "community");
       window.setTimeout(() => { setVoteCelebrating(false); setVoteStatus("Vote recorded. Thank you!"); }, 950);
     } catch (error) {
       setVoteStatus(error instanceof Error ? error.message : "Vote could not be saved. Please try again.");
@@ -256,6 +260,7 @@ export default function HeroDetailClient({ hero, locale = "en", initialView }: {
 
   const heroScores = results?.[hero.id];
   const scores = heroScores?.[selectedRank];
+  const sampleTotal = sampleTotals?.[selectedRank];
   const primaryIndex = leaderIndex(scores);
   const leader = primaryIndex === undefined ? undefined : localizedAbility(hero.teamUpAbilities[primaryIndex]);
 
@@ -310,9 +315,16 @@ export default function HeroDetailClient({ hero, locale = "en", initialView }: {
           <div className="detail-role"><img src={`/roles/${hero.role.toLowerCase()}.webp`} alt="" />{hero.role}</div>
           <h1><img className="mobile-detail-hero-icon" src={`/heroes/${hero.id}.webp`} alt="" />{localizedHeroName(hero)}</h1>
           <p>{locale === "es" ? `${featuredGuide ? `Mira la guía de ${localizedHeroName(hero)} y compara` : "Compara"} ${localizedAbility(hero.teamUpAbilities[0]).name} con ${localizedAbility(hero.teamUpAbilities[1]).name} y vota con la comunidad de la Temporada 11.5.` : <>{featuredGuide ? `Watch the ${hero.name} guide, then compare` : "Compare"} {hero.teamUpAbilities[0].name} with {hero.teamUpAbilities[1].name}, and vote with the Season 11.5 community.</>}</p>
+          <ResultModeSwitch mode={mode} onChange={setMode} locale={locale} />
           <div className="detail-summary-grid detail-summary-grid--scores">
-            <div><span>{locale === "es" ? "TEAM-UP LÍDER" : "LEADING TEAM-UP"}</span><strong>{leader?.name ?? (scores ? (locale === "es" ? "Empate" : "Tied") : "—")}</strong></div>
-            <div><span>{tx("TOTAL VOTES")}</span><strong>{voteTotals?.[selectedRank]?.toLocaleString(locale) ?? "—"}</strong></div>
+            <div><span>{leaderLabel}</span><strong>{leader?.name ?? (scores ? (locale === "es" ? "Empate" : "Tied") : "—")}</strong></div>
+            <div>
+              <span>{showingMatches ? (locale === "es" ? "PARTIDAS TOTALES" : "TOTAL MATCHES") : tx("TOTAL VOTES")}</span>
+              <strong>{sampleTotal?.toLocaleString(locale) ?? "—"}</strong>
+              {showingMatches && sampleTotals && <small>{sampleTotal === undefined
+                ? (locale === "es" ? "Sin datos de partidas" : "No match data")
+                : `Rivals Data · ${locale === "es" ? "Temporada" : "Season"} ${matchSource.season}`}</small>}
+            </div>
           </div>
           <div className="detail-rank-selector" role="group" aria-label={locale === "es" ? "Filtrar por rango" : "Filter by rank"}>
             {resultRanks.map((rank) => <button className={selectedRank === rank ? "is-active" : ""} aria-pressed={selectedRank === rank} type="button" onClick={() => setSelectedRank(rank)} key={rank}><img src={rank === "All Ranks" ? "/rivals-icon.ico" : rankImages[rank]} alt="" /><span>{rank === "All Ranks" ? tx("All") : tx(rank)}</span></button>)}
@@ -330,13 +342,13 @@ export default function HeroDetailClient({ hero, locale = "en", initialView }: {
 
       <section className="detail-content">
         <div className="platform-toggle detail-platform-toggle" role="group" aria-label="Gaming platform"><span>{tx("PLATFORM DATA")}</span><button className={platform === "PC" ? "is-active" : ""} type="button" onClick={() => choosePlatform("PC")}>PC</button><button className={platform === "Console" ? "is-active" : ""} type="button" onClick={() => choosePlatform("Console")}>{locale === "es" ? "CONSOLA" : "CONSOLE"}</button></div>
-        <div className="platform-toggle detail-platform-toggle" role="group" aria-label={locale === "es" ? "Período de votación" : "Vote window"}>
+        {!showingMatches && <div className="platform-toggle detail-platform-toggle" role="group" aria-label={locale === "es" ? "Período de votación" : "Vote window"}>
           <span>{locale === "es" ? "VOTOS" : "VOTE WINDOW"}</span>
           <button type="button" className={resultWindow === "all" ? "is-active" : ""} aria-pressed={resultWindow === "all"} onClick={() => setResultWindow("all")}>{tx("ALL-TIME")}</button>
           <button type="button" className={resultWindow === "recent" ? "is-active" : ""} aria-pressed={resultWindow === "recent"} onClick={() => setResultWindow("recent")}>{tx("LAST 30 DAYS")}</button>
-        </div>
+        </div>}
         <div className="detail-section-heading teamup-heading">
-          <div><h2>{locale === "es" ? "Puntuaciones de Team-Up" : "Team-Up scores"}</h2></div>
+          <div><h2>{showingMatches ? (locale === "es" ? "Selección en partidas" : "Match pick rates") : (locale === "es" ? "Votos de Team-Up" : "Team-Up votes")}</h2></div>
           <div className="detail-teamup-tools">
             <p>{tx(selectedRank)}</p>
             <div className="enhanced-cue-wrap">
@@ -345,7 +357,7 @@ export default function HeroDetailClient({ hero, locale = "en", initialView }: {
             </div>
           </div>
         </div>
-        <TeamUpScoreNote locale={locale} />
+        <TeamUpScoreNote mode={mode} locale={locale} />
         <div className="detail-teamups">
           {hero.teamUpAbilities.map((ability, index) => {
             const displayAbility = localizedAbility(ability);
@@ -353,7 +365,7 @@ export default function HeroDetailClient({ hero, locale = "en", initialView }: {
             const score = scores?.[index];
             const leads = primaryIndex === index;
             return <article className={`${leads ? "is-leader" : ""} ${enhanced ? "is-enhanced" : ""}`} key={ability.id}>
-              {leads && <b className="detail-choice-badge">{locale === "es" ? "TEAM-UP LÍDER" : "LEADING TEAM-UP"}</b>}
+              {leads && <b className="detail-choice-badge">{leaderLabel}</b>}
               <div className="detail-anchor"><img className={enhanced ? "is-animated" : ""} src={anchor ? `/${enhanced ? "lord-icons" : "heroes"}/${anchor.id}.webp` : `/${enhanced ? "lord-icons" : "heroes"}/hulk.webp`} alt="" /><span><small>{locale === "es" ? "ANCLA" : "ANCHOR"}</small><strong>{displayAbility.anchorPartner}</strong></span><em>{score === undefined ? "—" : score + "%"}</em></div>
               <span className="ability-source-label">{locale === "es" ? "INFORMACIÓN DE LA HABILIDAD EN EL JUEGO" : "IN-GAME ABILITY INFORMATION"}</span><h3>{displayAbility.name}</h3><p>{displayAbility.baseDescription}</p>
               {enhanced && <p className="enhanced-addon"><strong>⚡ {locale === "es" ? "MEJORADO:" : "ENHANCED:"}</strong> {displayAbility.enhancedDescription}</p>}
@@ -407,7 +419,7 @@ export default function HeroDetailClient({ hero, locale = "en", initialView }: {
         </section>
 
 
-        <div className="detail-section-heading"><div><h2>{tx("Detailed rank breakdown")}</h2></div><p>{locale === "es" ? "Puntuación por rango competitivo." : "Team-Up scores by competitive rank."}</p></div>
+        <div className="detail-section-heading"><div><h2>{tx("Detailed rank breakdown")}</h2></div><p>{locale === "es" ? "Puntuación por rango competitivo." : (showingMatches ? "Match pick rates by competitive rank." : "Community vote shares by competitive rank.")}</p></div>
         <div className="rank-breakdown">
           {RANKS.map((rank) => {
             const rankScores = heroScores?.[rank];

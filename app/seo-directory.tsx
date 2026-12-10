@@ -8,7 +8,7 @@ export function SeoDirectory({ eyebrow, title, intro, heroes }: { eyebrow: strin
 }
 
 export const roleCopy: Record<HeroRole, string> = {
-  Vanguard: "Compare the best Team-Up choices for Marvel Rivals Vanguard heroes. Review anchor partners, enhanced effects, rank-specific preferences, and PC versus console Team-Up scores.",
+  Vanguard: "Compare the best Team-Up choices for Marvel Rivals Vanguard heroes. Review anchor partners, enhanced effects, rank-specific preferences, and PC versus console Team-Up results.",
   Duelist: "Explore community-selected Team-Ups for Marvel Rivals Duelist heroes, with detailed ability comparisons, competitive-rank voting, enhanced effects, and platform-specific results.",
   Strategist: "Find the most popular Team-Ups for Marvel Rivals Strategist heroes. Compare support-focused abilities, anchor partners, Enhanced bonuses, and voting patterns across ranks and platforms.",
 };

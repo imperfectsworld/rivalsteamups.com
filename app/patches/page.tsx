@@ -5,7 +5,7 @@ import { getTeamUpResults } from "../results-data";
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
-export const metadata: Metadata = { title: "Marvel Rivals Team-Up Scores by Platform", description: "Compare Marvel Rivals Team-Up scores based on community votes and tracked match picks.", alternates: { canonical: "/patches" } };
+export const metadata: Metadata = { title: "Marvel Rivals Team-Up Scores by Platform", description: "Compare Marvel Rivals Team-Up match pick rates based on community votes and tracked match picks.", alternates: { canonical: "/patches" } };
 export default async function PatchesPage() {
   const [pc, console] = await Promise.all([
     getTeamUpResults("PC"),

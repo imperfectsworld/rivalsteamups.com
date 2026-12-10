@@ -8,7 +8,7 @@ const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"]
 export const metadata: Metadata = {
   metadataBase: new URL("https://rivalsteamups.com"),
   title: "Marvel Rivals Teamups — Live Community Voting | Season 11.5",
-  description: "Compare every Marvel Rivals Season 11.5 Team-Up, see Team-Up scores by rank and platform, explore Dracula, and cast your vote.",
+  description: "Compare every Marvel Rivals Season 11.5 Team-Up, see Team-Up results by rank and platform, explore Dracula, and cast your vote.",
   alternates: { canonical: "/", languages: { en: "/", es: "/es", "x-default": "/" } },
   robots: { index: true, follow: true },
   icons: {
@@ -21,7 +21,7 @@ export const metadata: Metadata = {
   },
   openGraph: {
     title: "Marvel Rivals Teamups — Live Community Voting | Season 11.5",
-    description: "Compare Season 11.5 Team-Ups, explore Dracula, watch hero guides, and see Team-Up scores by rank and platform.",
+    description: "Compare Season 11.5 Team-Ups, explore Dracula, watch hero guides, and see Team-Up results by rank and platform.",
     type: "website",
     images: [{ url: "/og-rivalsteamups-v3.png", width: 1672, height: 943, alt: "Rivals Team-Up community meta" }],
   },
@@ -40,7 +40,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
     name: "Marvel Rivals Team-Ups — Season 11.5",
     alternateName: "RivalsTeamups.com",
     url: "https://rivalsteamups.com",
-    description: "Season 11.5 Marvel Rivals Team-Up community voting with Dracula, Team-Up scores, hero watch pages, rank breakdowns, and player insights.",
+    description: "Season 11.5 Marvel Rivals Team-Up community voting with Dracula, Team-Up results, hero watch pages, rank breakdowns, and player insights.",
     dateModified: "2026-12-09",
   };
   return (

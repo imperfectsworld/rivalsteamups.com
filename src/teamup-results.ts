@@ -5,29 +5,19 @@ export const resultRanks = ["All Ranks", ...RANKS] as const;
 export type ResultRank = (typeof resultRanks)[number];
 export type ResultPlatform = "PC" | "Console";
 export type ResultWindow = "all" | "recent";
+export type ResultMode = "matches" | "community";
 export type ScorePair = [number, number];
 export type TeamUpResults = Record<string, Partial<Record<ResultRank, ScorePair>>>;
-export type HeroVoteTotals = Record<ResultRank, number>;
-export type TeamUpResultView = { results: TeamUpResults; voteTotals?: HeroVoteTotals };
-
-export const communityWeight = 70;
-export const matchWeight = 100 - communityWeight;
+export type TeamUpResultView = { results: TeamUpResults; sampleTotals?: Partial<Record<ResultRank, number>> };
 
 export function isResultRank(value: string | null): value is ResultRank {
   return resultRanks.some((rank) => rank === value);
 }
 
-export function combineScores(votes: ScorePair, games?: ScorePair): ScorePair | undefined {
-  const voteTotal = votes[0] + votes[1];
-  const gameTotal = games ? games[0] + games[1] : 0;
-  const voteShare = voteTotal ? votes[0] / voteTotal : undefined;
-  const matchShare = games && gameTotal ? games[0] / gameTotal : undefined;
-  const combined = voteShare !== undefined && matchShare !== undefined
-    ? (voteShare * communityWeight + matchShare * matchWeight) / 100
-    : (voteShare ?? matchShare);
-  if (combined === undefined) return;
-
-  const first = Math.round(combined * 100);
+export function resultShares(counts: ScorePair): ScorePair | undefined {
+  const total = counts[0] + counts[1];
+  if (!total) return;
+  const first = Math.round(counts[0] / total * 100);
   return [first, 100 - first];
 }
 
