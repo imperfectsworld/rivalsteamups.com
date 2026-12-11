@@ -1,14 +1,28 @@
 import { and, count, eq, gte } from "drizzle-orm";
 import { getDb } from "@/db";
 import { teamUpVotes } from "@/db/schema";
+import { RANKS } from "@/src/types";
+import type { CommunityVoteTotals, ResultPlatform, ResultWindow } from "@/src/teamup-results";
 
 export type VoteRow = { abilityId: string; rank: string; total: number };
 export type GroupedVotes = Record<string, Record<string, number>>;
 
-export async function getTotalCommunityVotes(): Promise<number | undefined> {
+function recentVoteFilter() {
+  return gte(teamUpVotes.updatedAt, new Date(Date.now() - 30 * 24 * 60 * 60 * 1000));
+}
+
+export async function getCommunityVoteTotals(platform: ResultPlatform = "PC", window: ResultWindow = "all"): Promise<CommunityVoteTotals | undefined> {
   try {
-    const [row] = await getDb().select({ total: count() }).from(teamUpVotes);
-    return row.total;
+    const rows = await getDb()
+      .select({ rank: teamUpVotes.rank, total: count() })
+      .from(teamUpVotes)
+      .where(and(eq(teamUpVotes.platform, platform), window === "recent" ? recentVoteFilter() : undefined))
+      .groupBy(teamUpVotes.rank);
+    const byRank = new Map(rows.map(({ rank, total }) => [rank, total]));
+    return {
+      ...Object.fromEntries(RANKS.map((rank) => [rank, byRank.get(rank) ?? 0])),
+      "All Ranks": rows.reduce((total, row) => total + row.total, 0),
+    } as CommunityVoteTotals;
   } catch {
     // Local previews can run without the voting database.
     return undefined;
@@ -36,7 +50,7 @@ export async function getVoteRows({
     ];
     if (heroId) filters.push(eq(teamUpVotes.heroId, heroId));
     if (window === "recent") {
-      filters.push(gte(teamUpVotes.updatedAt, new Date(Date.now() - 30 * 24 * 60 * 60 * 1000)));
+      filters.push(recentVoteFilter());
     }
     return await getDb()
       .select({ abilityId: teamUpVotes.abilityId, rank: teamUpVotes.rank, total: count() })

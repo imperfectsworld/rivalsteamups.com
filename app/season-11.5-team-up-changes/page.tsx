@@ -8,6 +8,8 @@ const description = "See what changed in the December 11 balance update, includi
 const heroesById = new Map(heroesJson.heroes.map((hero) => [hero.id, hero]));
 const impactLabels = { buff: "Positive", nerf: "Nerf", neutral: "Neutral" };
 const impactSymbols = { buff: "+", nerf: "−", neutral: "✱" };
+const impactOrder = { nerf: 0, buff: 1, neutral: 2 };
+const sortedChanges = [...season115Changes].sort((a, b) => impactOrder[a.impact] - impactOrder[b.impact]);
 
 export const metadata: Metadata = {
   title,
@@ -49,7 +51,7 @@ export default function Season115TeamUpChangesPage() {
             <p>Look for <strong>✦ S11.5 UPDATED</strong> in the directory. Changes to how an ability works are reflected on hero cards, with balance numbers listed here.</p>
           </div>
           <div className="season-change-grid">
-            {season115Changes.map(({ heroId, impact, summary }) => {
+            {sortedChanges.map(({ heroId, impact, summary }) => {
               const hero = heroesById.get(heroId);
               if (!hero) return null;
               return (

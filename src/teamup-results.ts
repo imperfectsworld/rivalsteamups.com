@@ -8,6 +8,7 @@ export type ResultRank = (typeof resultRanks)[number];
 export type ResultPlatform = "PC" | "Console";
 export type ResultWindow = "all" | "recent";
 export type ResultMode = "matches" | "community";
+export type CommunityVoteTotals = Record<ResultRank, number>;
 export const defaultResultMode: ResultMode = "community";
 export type ScorePair = [number, number];
 export type TeamUpResults = Record<string, Partial<Record<ResultRank, ScorePair>>>;

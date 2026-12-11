@@ -4,7 +4,7 @@ import { teamUpVoteActivity, teamUpVotes } from "@/db/schema";
 import heroesJson from "@/src/data/heroes.json";
 import { RANKS, type HeroesData, type PlayerRank } from "@/src/types";
 import { getActiveEra, isDeviceBlocked } from "@/db/community-admin";
-import { getTotalCommunityVotes } from "../../vote-data";
+import { getCommunityVoteTotals } from "../../vote-data";
 
 type VotePayload = {
   voterId?: string;
@@ -15,6 +15,14 @@ type VotePayload = {
 };
 
 const heroData = heroesJson as HeroesData;
+
+export async function GET(request: Request) {
+  const params = new URL(request.url).searchParams;
+  const platform = params.get("platform") === "Console" ? "Console" : "PC";
+  const window = params.get("window") === "recent" ? "recent" : "all";
+  const totals = await getCommunityVoteTotals(platform, window);
+  return Response.json({ totals }, { headers: { "Cache-Control": "no-store" } });
+}
 
 async function requestFingerprint(request: Request) {
   const ip = request.headers.get("cf-connecting-ip") || request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "local";
@@ -81,7 +89,7 @@ export async function POST(request: Request) {
 
     await db.insert(teamUpVoteActivity).values({ voterId, ipHash, heroId, abilityId });
 
-    return Response.json({ ok: true, totalCommunityVotes: await getTotalCommunityVotes() });
+    return Response.json({ ok: true });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Unable to save vote";
     return Response.json({ error: message }, { status: 500 });

@@ -1,6 +1,6 @@
 import Home from "./HomeClient";
 import { getTeamUpResults } from "./results-data";
-import { getTotalCommunityVotes } from "./vote-data";
+import { getCommunityVoteTotals } from "./vote-data";
 import heroesJson from "@/src/data/heroes.json";
 import { type HeroesData } from "@/src/types";
 
@@ -9,7 +9,7 @@ export const revalidate = 0;
 export const fetchCache = "force-no-store";
 
 export default async function Page() {
-  const [initialResults, initialTotalVotes] = await Promise.all([getTeamUpResults(), getTotalCommunityVotes()]);
+  const [initialResults, initialVoteTotals] = await Promise.all([getTeamUpResults(), getCommunityVoteTotals()]);
   const heroes = (heroesJson as HeroesData).heroes;
   const resultsData = {
     "@context": "https://schema.org",
@@ -30,6 +30,6 @@ export default async function Page() {
   };
   return <>
     <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(resultsData).replace(/</g, "\\u003c") }} />
-    <Home initialResults={initialResults} initialTotalVotes={initialTotalVotes} />
+    <Home initialResults={initialResults} initialVoteTotals={initialVoteTotals} />
   </>;
 }

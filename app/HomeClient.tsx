@@ -6,7 +6,7 @@ import heroesEsJson from "@/src/data/heroes-es.json";
 import { RANKS, type Hero, type HeroRole, type HeroesData, type PlayerRank, type TeamUpAbility } from "@/src/types";
 import { localePath, translate, type SiteLocale } from "@/src/i18n";
 import { season115Changes, season115ChangesPath } from "@/src/season-11-5";
-import { defaultResultMode, isMatchRank, isResultRank, leaderIndex, matchSource, resultRanks, type ResultPlatform as Platform, type ResultRank, type ResultMode, type ResultWindow, type TeamUpResults } from "@/src/teamup-results";
+import { defaultResultMode, isMatchRank, isResultRank, leaderIndex, matchSource, resultRanks, type CommunityVoteTotals, type ResultPlatform as Platform, type ResultRank, type ResultMode, type ResultWindow, type TeamUpResults } from "@/src/teamup-results";
 import { fetchTeamUpResults, useTeamUpResults } from "./useTeamUpResults";
 import { ResultModeSwitch, TeamUpScoreNote } from "./TeamUpScoreNote";
 
@@ -87,7 +87,7 @@ const anchorImage = (anchorPartner: string, enhanced = false) => {
   return anchor ? (enhanced ? lordImage(anchor.id) : heroImage(anchor.id)) : "/heroes/hulk.webp";
 };
 
-export default function Home({ roleFilter, locale = "en", initialResults, initialTotalVotes }: { roleFilter?: HeroRole; locale?: SiteLocale; initialResults: TeamUpResults; initialTotalVotes?: number }) {
+export default function Home({ roleFilter, locale = "en", initialResults, initialVoteTotals }: { roleFilter?: HeroRole; locale?: SiteLocale; initialResults: TeamUpResults; initialVoteTotals?: CommunityVoteTotals }) {
   const tx = (value: string) => translate(locale, value);
   const path = (value: string) => localePath(locale, value);
   const localizedHeroName = (hero: Hero) => locale === "es" ? (spanishHeroNames.get(hero.id) ?? hero.name) : hero.name;
@@ -106,7 +106,8 @@ export default function Home({ roleFilter, locale = "en", initialResults, initia
   const [shareStatus, setShareStatus] = useState("");
   const [votedHeroIds, setVotedHeroIds] = useState<string[]>([]);
   const [preferredMode, setMode] = useState<ResultMode>(defaultResultMode);
-  const [totalCommunityVotes, setTotalCommunityVotes] = useState(initialTotalVotes);
+  const [voteTotals, setVoteTotals] = useState<Partial<Record<`${Platform}:${ResultWindow}`, CommunityVoteTotals>>>({ "PC:all": initialVoteTotals });
+  const [voteTotalsRevision, setVoteTotalsRevision] = useState(0);
   const [resultWindow, setResultWindow] = useState<ResultWindow>("all");
   const [showMobileSearch, setShowMobileSearch] = useState(false);
   const [collapsedRoles, setCollapsedRoles] = useState<Record<HeroRole, boolean>>({ Vanguard: false, Duelist: false, Strategist: false });
@@ -120,7 +121,9 @@ export default function Home({ roleFilter, locale = "en", initialResults, initia
   const matchAvailable = isMatchRank(selectedRank);
   const mode = matchAvailable ? preferredMode : "community";
   const showingMatches = mode === "matches";
-  const { results, refresh } = useTeamUpResults({ "community:PC:all": { results: initialResults } }, platform, showingMatches ? "all" : resultWindow, mode);
+  const activeWindow = showingMatches ? "all" : resultWindow;
+  const totalCommunityVotes = voteTotals[`${platform}:${activeWindow}`]?.[selectedRank];
+  const { results, refresh } = useTeamUpResults({ "community:PC:all": { results: initialResults } }, platform, activeWindow, mode);
   const visitCaptured = useRef(false);
   const visitToastShown = useRef(false);
   const headerRankMenuRef = useRef<HTMLDivElement>(null);
@@ -160,6 +163,20 @@ export default function Home({ roleFilter, locale = "en", initialResults, initia
     if (linkedPlatform === "PC" || linkedPlatform === "Console") setPlatform(linkedPlatform);
     else if (localStorage.getItem("rivals-platform") === "Console") setPlatform("Console");
   }, []);
+  useEffect(() => {
+    if (roleFilter) return;
+    const controller = new AbortController();
+    const params = new URLSearchParams({ platform, window: activeWindow });
+    void fetch(`/api/votes?${params}`, { signal: controller.signal, cache: "no-store" })
+      .then(async (response) => {
+        if (!response.ok) return;
+        const { totals } = (await response.json()) as { totals?: CommunityVoteTotals };
+        if (totals && !controller.signal.aborted) {
+          setVoteTotals((previous) => ({ ...previous, [`${platform}:${activeWindow}`]: totals }));
+        }
+      }).catch(() => undefined);
+    return () => controller.abort();
+  }, [platform, activeWindow, voteTotalsRevision, roleFilter]);
   useEffect(() => {
     try {
       const saved = JSON.parse(localStorage.getItem(enhancedPreferenceKey) || "{}");
@@ -330,12 +347,12 @@ export default function Home({ roleFilter, locale = "en", initialResults, initia
           platform: targetPlatform,
         }),
       });
-      const result = (await response.json().catch(() => null)) as { error?: string; totalCommunityVotes?: number } | null;
       if (!response.ok) {
+        const result = (await response.json().catch(() => null)) as { error?: string } | null;
         throw new Error(result?.error || "Vote could not be saved");
       }
-      if (typeof result?.totalCommunityVotes === "number") setTotalCommunityVotes(result.totalCommunityVotes);
       choosePlatform(targetPlatform);
+      setVoteTotalsRevision((revision) => revision + 1);
       localStorage.setItem("rivals-vote-rank", rank);
       setVoteRank(rank);
       setVotePlatform(targetPlatform);
@@ -479,7 +496,7 @@ export default function Home({ roleFilter, locale = "en", initialResults, initia
     focusHero(featuredHero);
   }
 
-  const voteCounter = !roleFilter && <div className="home-vote-counter">
+  const voteCounter = !roleFilter && <div className="home-vote-counter" aria-live="polite" aria-atomic="true">
     <strong>{totalCommunityVotes?.toLocaleString(locale) ?? "—"}</strong>
     <span>{locale === "es" ? "VOTOS DE LA COMUNIDAD" : "COMMUNITY VOTES"}</span>
   </div>;
