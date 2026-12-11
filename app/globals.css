@@ -1981,6 +1981,10 @@ footer {
   filter: drop-shadow(0 20px 30px rgba(0, 0, 0, .5));
 }
 
+.detail-portrait--centered img {
+  object-position: center;
+}
+
 .detail-portrait--padded-art {
   min-height: clamp(500px, 52vw, 620px);
   overflow: hidden;

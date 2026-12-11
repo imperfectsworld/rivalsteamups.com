@@ -339,7 +339,7 @@ export default function HeroDetailClient({ hero, locale = "en", initialView }: {
             <a href="#hero-insights">VIEW MORE INSIGHTS ↓</a>
           </blockquote>}
         </div>
-        <div className={portraitsWithSidePadding.has(hero.id) ? "detail-portrait detail-portrait--padded-art" : "detail-portrait"}>
+        <div className={`detail-portrait${portraitsWithSidePadding.has(hero.id) ? " detail-portrait--padded-art" : ""}${hero.id === "dracula" ? " detail-portrait--centered" : ""}`}>
           <img src={`/portraits/${hero.id}.webp`} alt={`${hero.name} full hero portrait`} />
         </div>
       </section>
