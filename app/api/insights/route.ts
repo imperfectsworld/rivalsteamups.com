@@ -81,8 +81,10 @@ export async function POST(request: Request) {
       if (!validHero(heroId) || body.length < 8 || body.length > 800 || displayName.length > 32) return Response.json({ error: "Use 8–800 characters and a name under 32 characters." }, { status: 400 });
       if (hasBlockedLanguage(body) || hasBlockedLanguage(displayName)) return Response.json({ error: "Please revise the language in your name or insight." }, { status: 400 });
       if (payload.rank && !RANKS.includes(payload.rank)) return Response.json({ error: "Invalid rank" }, { status: 400 });
-      const [recent] = await db.select().from(heroInsights).where(and(eq(heroInsights.voterId, voterId), gte(heroInsights.createdAt, new Date(Date.now() - 60_000)))).limit(1);
-      if (recent) return Response.json({ error: "Please wait one minute before posting another insight." }, { status: 429, headers: { "Retry-After": "60" } });
+      if (voterId !== env.INSIGHT_COOLDOWN_EXEMPT_DEVICE_ID?.trim()) {
+        const [recent] = await db.select({ id: heroInsights.id }).from(heroInsights).where(and(eq(heroInsights.voterId, voterId), gte(heroInsights.createdAt, new Date(Date.now() - 60_000)))).limit(1);
+        if (recent) return Response.json({ error: "Please wait one minute before posting another insight." }, { status: 429, headers: { "Retry-After": "60" } });
+      }
       const activeEra = await getActiveEra();
       await db.insert(heroInsights).values({ heroId, voterId, displayName, rank: payload.rank || null, patch: activeEra.patch, platform: payload.platform === "Console" ? "Console" : "PC", body });
       return Response.json({ ok: true });
