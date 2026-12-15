@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
+import WelcomeBack from "./WelcomeBack";
 import "./globals.css";
 
 const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
@@ -59,6 +60,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-MCKT43QC" height="0" width="0" style={{ display: "none", visibility: "hidden" }} /></noscript>
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(websiteData) }} />
         {children}
+        <WelcomeBack />
       </body>
     </html>
   );

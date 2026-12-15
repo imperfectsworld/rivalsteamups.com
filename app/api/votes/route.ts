@@ -1,4 +1,4 @@
-import { and, count, eq, gte } from "drizzle-orm";
+import { and, count, eq, gt, gte } from "drizzle-orm";
 import { getDb } from "@/db";
 import { teamUpVoteActivity, teamUpVotes } from "@/db/schema";
 import heroesJson from "@/src/data/heroes.json";
@@ -18,10 +18,24 @@ const heroData = heroesJson as HeroesData;
 
 export async function GET(request: Request) {
   const params = new URL(request.url).searchParams;
+  const headers = { "Cache-Control": "no-store" };
+  if (params.has("since")) {
+    const since = Number(params.get("since"));
+    if (!Number.isSafeInteger(since) || since <= 0 || since > Date.now()) {
+      return Response.json({ error: "Valid visit timestamp required." }, { status: 400, headers });
+    }
+    try {
+      const [row] = await getDb().select({ total: count() }).from(teamUpVoteActivity)
+        .where(gt(teamUpVoteActivity.createdAt, new Date(since)));
+      return Response.json({ total: row.total }, { headers });
+    } catch {
+      return Response.json({ error: "Unable to load vote activity." }, { status: 503, headers });
+    }
+  }
   const platform = params.get("platform") === "Console" ? "Console" : "PC";
   const window = params.get("window") === "recent" ? "recent" : "all";
   const totals = await getCommunityVoteTotals(platform, window);
-  return Response.json({ totals }, { headers: { "Cache-Control": "no-store" } });
+  return Response.json({ totals }, { headers });
 }
 
 async function requestFingerprint(request: Request) {

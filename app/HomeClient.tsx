@@ -20,10 +20,6 @@ const roles: HeroRole[] = ["Vanguard", "Duelist", "Strategist"];
 const enhancedPreferenceKey = "rivals-enhanced-heroes";
 const votedHeroesStorageKey = "rivals-voted-heroes-s10-launch";
 const quickVoteStorageKey = "rivals-quick-vote";
-const visitSnapshotStorageKey = "rivals-community-visit";
-const visitToastLastShownStorageKey = "rivals-visit-toast-last-shown";
-const visitToastCooldownMs = 72 * 60 * 60 * 1000;
-type VisitChanges = { leaderChanges: number; newInsights: number; firstVisit: boolean };
 const season115UpdatedHeroIds = new Set(season115Changes.map(({ heroId }) => heroId));
 // Update this ID whenever a new hero releases. The newest hero remains featured
 // until the next release replaces it.
@@ -115,8 +111,6 @@ export default function Home({ roleFilter, locale = "en", initialResults, initia
   const [showEnhancedDiscovery, setShowEnhancedDiscovery] = useState(false);
   const [quickVoteEnabled, setQuickVoteEnabled] = useState(false);
   const [quickVoteMessage, setQuickVoteMessage] = useState("");
-  const [visitChanges, setVisitChanges] = useState<VisitChanges | null>(null);
-  const [visitToastVisible, setVisitToastVisible] = useState(false);
   const [headerRankMenuOpen, setHeaderRankMenuOpen] = useState(false);
   const matchAvailable = isMatchRank(selectedRank);
   const mode = matchAvailable ? preferredMode : "community";
@@ -124,8 +118,6 @@ export default function Home({ roleFilter, locale = "en", initialResults, initia
   const activeWindow = showingMatches ? "all" : resultWindow;
   const totalCommunityVotes = voteTotals[`${platform}:${activeWindow}`]?.[selectedRank];
   const { results, refresh } = useTeamUpResults({ "community:PC:all": { results: initialResults } }, platform, activeWindow, mode);
-  const visitCaptured = useRef(false);
-  const visitToastShown = useRef(false);
   const headerRankMenuRef = useRef<HTMLDivElement>(null);
 
   function heroDetailsPath(heroId: string) {
@@ -134,25 +126,6 @@ export default function Home({ roleFilter, locale = "en", initialResults, initia
     return href + "?" + new URLSearchParams({ rank: selectedRank, platform, mode: preferredMode, window: resultWindow });
   }
 
-  useEffect(() => {
-    try {
-      const lastShown = Number(localStorage.getItem(visitToastLastShownStorageKey));
-      if (!Number.isFinite(lastShown) || Date.now() - lastShown >= visitToastCooldownMs) setVisitToastVisible(true);
-    } catch {
-      setVisitToastVisible(true);
-    }
-  }, []);
-  useEffect(() => {
-    if (!visitChanges || !visitToastVisible) return;
-    if (!visitToastShown.current) {
-      visitToastShown.current = true;
-      try {
-        localStorage.setItem(visitToastLastShownStorageKey, String(Date.now()));
-      } catch {
-        // The cooldown is best-effort when browser storage is unavailable.
-      }
-    }
-  }, [visitChanges, visitToastVisible]);
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const linkedRank = params.get("rank");
@@ -186,33 +159,6 @@ export default function Home({ roleFilter, locale = "en", initialResults, initia
     }
     setShowEnhancedDiscovery(true);
   }, []);
-  useEffect(() => {
-    if (roleFilter || visitCaptured.current) return;
-    visitCaptured.current = true;
-    type Snapshot = { at: number; leaders: Record<string, string> };
-    let previous: Snapshot | null = null;
-    try {
-      previous = JSON.parse(localStorage.getItem(visitSnapshotStorageKey) || "null") as Snapshot | null;
-      if (!previous) {
-        const legacy = JSON.parse(localStorage.getItem("rivals-teamup-score-visit") || localStorage.getItem("rivals-s10-visit-snapshot") || "null") as { at?: number } | null;
-        if (legacy?.at) previous = { at: legacy.at, leaders: {} };
-      }
-    } catch { /* Storage may be unavailable. */ }
-    const insightCount = previous?.at
-      ? fetch("/api/insights?summary=1&since=" + previous.at, { cache: "no-store" })
-        .then(async (response) => response.ok ? (await response.json() as { total: number }).total : 0).catch(() => 0)
-      : Promise.resolve(0);
-    void Promise.all([fetchTeamUpResults("PC", "all", "community"), insightCount]).then(([view, newInsights]) => {
-      const leaders: Record<string, string> = {};
-      for (const hero of heroData.heroes) {
-        const index = leaderIndex(view.results[hero.id]?.["All Ranks"]);
-        if (index !== undefined) leaders[hero.id] = hero.teamUpAbilities[index].id;
-      }
-      const leaderChanges = Object.entries(leaders).filter(([id, ability]) => previous?.leaders[id] && previous.leaders[id] !== ability).length;
-      setVisitChanges({ leaderChanges, newInsights, firstVisit: !previous });
-      try { localStorage.setItem(visitSnapshotStorageKey, JSON.stringify({ at: Date.now(), leaders })); } catch { /* Storage is optional. */ }
-    }).catch(() => undefined);
-  }, [roleFilter]);
   useEffect(() => {
     localStorage.removeItem("rivals-favorite-heroes");
     setQuickVoteEnabled(localStorage.getItem(quickVoteStorageKey) === "true");
@@ -614,27 +560,6 @@ export default function Home({ roleFilter, locale = "en", initialResults, initia
         <b>{locale === "es" ? "VER Y VOTAR" : "VIEW & VOTE"} ↓</b>
       </a>}
 
-      {!roleFilter && visitChanges && visitToastVisible && <aside className="visit-toast" aria-live="polite">
-        <details>
-          <summary>
-            <span className="visit-toast-icon" aria-hidden="true">↻</span>
-            <span className="visit-toast-copy">
-              <small>{locale === "es" ? "DESDE TU ÚLTIMA VISITA" : "SINCE YOUR LAST VISIT"}</small>
-              <strong>{visitChanges.firstVisit ? (locale === "es" ? "SEGUIMIENTO ACTIVADO" : "CHANGE TRACKING IS ON") : visitChanges.leaderChanges || visitChanges.newInsights ? (locale === "es" ? "HAY NOVEDADES" : "NEW SINCE YOUR LAST VISIT") : (locale === "es" ? "ESTÁS AL DÍA" : "YOU’RE CAUGHT UP")}</strong>
-            </span>
-            <b aria-hidden="true">+</b>
-          </summary>
-          <div className="visit-toast-details">
-            {visitChanges.firstVisit ? <p>{locale === "es" ? "Guardamos una referencia en este dispositivo. La próxima vez verás los cambios de líder y los insights nuevos." : "A baseline is saved on this device. Next time you’ll see leader changes and new insights."}</p> : <>
-              <div><span>{locale === "es" ? "CAMBIOS DE LÍDER" : "LEADER CHANGES"}</span><strong>{visitChanges.leaderChanges}</strong></div>
-              <div><span>{locale === "es" ? "INSIGHTS NUEVOS" : "NEW INSIGHTS"}</span><strong>{visitChanges.newInsights}</strong></div>
-            </>}
-            <a href={season115ChangesPath}>{locale === "es" ? "VER QUÉ CAMBIÓ EN LA TEMPORADA 11.5" : "SEE WHAT CHANGED IN SEASON 11.5"} <b>→</b></a>
-          </div>
-        </details>
-        <button className="visit-toast-dismiss" type="button" onClick={() => setVisitToastVisible(false)} aria-label={locale === "es" ? "Cerrar resumen de visita" : "Dismiss visit summary"}>×</button>
-      </aside>}
-
       <section className="control-deck" id="directory-controls" style={{ "--rank-accent": rankColors[selectedRank] } as CSSProperties} aria-label="Directory controls">
         <ResultModeSwitch mode={mode} onChange={setMode} matchAvailable={matchAvailable} locale={locale} />
         <TeamUpScoreNote mode={mode} matchAvailable={matchAvailable} locale={locale} />
@@ -787,7 +712,7 @@ export default function Home({ roleFilter, locale = "en", initialResults, initia
       <aside className="clarity-disclosure">
         <p>{locale === "es" ? "Usamos Microsoft Clarity para comprender cómo utilizas el sitio mediante métricas de comportamiento, mapas de calor y repeticiones de sesión, con el fin de mejorar la experiencia, el rendimiento y la promoción del sitio. Al utilizar este sitio, aceptas que nosotros y Microsoft podamos recopilar y utilizar estos datos." : "We use Microsoft Clarity to understand how you use the site through behavioral metrics, heatmaps, and session replay so we can improve the experience, performance, and promotion of the site. By using this site, you agree that we and Microsoft may collect and use this data."} <a href="/privacy-policy">{locale === "es" ? "Consulta nuestra Política de Privacidad." : "See our Privacy Policy for details."}</a></p>
       </aside>
-      <footer><span>RIVALS TEAM-UPS // SEASON 11.5 // {platform.toUpperCase()}</span><nav className="legal-links"><a href={path("/roles/vanguards")}>{tx("Vanguards").toUpperCase()}</a><a href={path("/roles/duelists")}>{tx("Duelists").toUpperCase()}</a><a href={path("/roles/strategists")}>{tx("Strategists").toUpperCase()}</a><a href={season115ChangesPath}>S11.5 CHANGES</a><a href="https://buymeacoffee.com/neckbearddt" target="_blank" rel="noreferrer">{locale === "es" ? "DONAR" : "DONATE"}</a><a href="mailto:neckbearddev@gmail.com?subject=Rivals%20Team-Ups%20Feature%20Request">{locale === "es" ? "SOLICITAR FUNCIÓN" : "REQUEST FEATURE"}</a><a href={path("/about")}>{locale === "es" ? "ACERCA DE" : "ABOUT"}</a><a href="/contact">{tx("CONTACT")}</a><a href="/privacy-policy">{tx("PRIVACY")}</a></nav><a href="#top">{tx("BACK TO TOP")}</a></footer>
+      <footer><span>RIVALS TEAM-UPS // SEASON 11.5 // {platform.toUpperCase()}</span><nav className="legal-links"><a href={path("/roles/vanguards")}>{tx("Vanguards").toUpperCase()}</a><a href={path("/roles/duelists")}>{tx("Duelists").toUpperCase()}</a><a href={path("/roles/strategists")}>{tx("Strategists").toUpperCase()}</a><a href={season115ChangesPath}>S11.5 CHANGES</a><a href="https://buymeacoffee.com/neckbearddt" target="_blank" rel="noreferrer">{locale === "es" ? "DONAR" : "DONATE"}</a><a href="https://www.tiktok.com/@rivalsteamups" target="_blank" rel="noreferrer" aria-label={locale === "es" ? "Rivals Team-Ups en TikTok" : "Rivals Team-Ups on TikTok"}>TikTok</a><a href="mailto:neckbearddev@gmail.com?subject=Rivals%20Team-Ups%20Feature%20Request">{locale === "es" ? "SOLICITAR FUNCIÓN" : "REQUEST FEATURE"}</a><a href={path("/about")}>{locale === "es" ? "ACERCA DE" : "ABOUT"}</a><a href="/contact">{tx("CONTACT")}</a><a href="/privacy-policy">{tx("PRIVACY")}</a></nav><a href="#top">{tx("BACK TO TOP")}</a></footer>
 
       {pendingVote && (
         <div className="vote-modal-backdrop" role="presentation" onMouseDown={() => setPendingVote(null)}>
