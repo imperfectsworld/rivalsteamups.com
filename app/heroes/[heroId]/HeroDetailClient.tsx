@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import heroesJson from "@/src/data/heroes.json";
 import heroesEsJson from "@/src/data/heroes-es.json";
 import heroGuidesJson from "@/src/data/hero-guides.json";
@@ -31,8 +31,6 @@ type HeroGuide = {
 type HeroGuideCreator = { name: string; logo: string; youtube: string; twitch: string; tiktok: string; instagram: string; website: string; discord: string };
 const heroGuideData = heroGuidesJson as { creators: Record<string, HeroGuideCreator>; guides: HeroGuide[] };
 const heroGuides = heroGuideData.guides;
-const heroByName = new Map(heroData.heroes.map((hero) => [hero.name.toLowerCase(), hero]));
-heroByName.set("deadpool", heroData.heroes.find((candidate) => candidate.id === "deadpool-duelist")!);
 
 const rankImages: Record<PlayerRank, string> = {
   Bronze: "/ranks/bronze.webp",
@@ -48,7 +46,6 @@ const rankImages: Record<PlayerRank, string> = {
 const rankColors: Record<PlayerRank | "All Ranks", string> = {
   "All Ranks": "#43ddff", Bronze: "#c98b61", Silver: "#b8d5df", Gold: "#f2b431", Platinum: "#43e7df", Diamond: "#77adf3", Grandmaster: "#7b42ff", Celestial: "#ff7a1f", Eternity: "#f022ff", "One Above All": "#ff3023",
 };
-const enhancedPreferenceKey = "rivals-enhanced-heroes";
 const insightNamePreferenceKey = "rivals-insight-display-name";
 const votedHeroesStorageKey = "rivals-voted-heroes-s10-launch";
 
@@ -132,14 +129,14 @@ export default function HeroDetailClient({ hero, locale = "en", initialView }: {
   const [insightRank, setInsightRank] = useState<PlayerRank | "">("");
   const [insightBody, setInsightBody] = useState("");
   const [insightStatus, setInsightStatus] = useState("");
-  const [enhanced, setEnhanced] = useState(false);
   const [platform, setPlatform] = useState<Platform>("PC");
+  const voteDialog = useRef<HTMLDialogElement>(null);
   const [pendingAbility, setPendingAbility] = useState<TeamUpAbility | null>(null);
   const [voteRank, setVoteRank] = useState<PlayerRank | "">("");
   const [votePlatform, setVotePlatform] = useState<Platform | "">("");
   const [voteStatus, setVoteStatus] = useState("");
+  const [voteSaving, setVoteSaving] = useState(false);
   const [voteCelebrating, setVoteCelebrating] = useState(false);
-  const [showEnhancedDiscovery, setShowEnhancedDiscovery] = useState(false);
   const [guideSoundOn, setGuideSoundOn] = useState(false);
   const matchAvailable = isMatchRank(selectedRank);
   const mode = matchAvailable ? preferredMode : "community";
@@ -160,29 +157,11 @@ export default function HeroDetailClient({ hero, locale = "en", initialView }: {
     if (RANKS.includes(linkedRank as PlayerRank)) setInsightRank(linkedRank as PlayerRank);
     const savedInsightName = localStorage.getItem(insightNamePreferenceKey);
     if (savedInsightName) setInsightName(savedInsightName);
-    try {
-      const saved = JSON.parse(localStorage.getItem(enhancedPreferenceKey) || "{}") as Record<string, boolean>;
-      setEnhanced(Boolean(saved[hero.id]));
-    } catch {
-      localStorage.removeItem(enhancedPreferenceKey);
-    }
-    setShowEnhancedDiscovery(true);
   }, []);
 
   function choosePlatform(next: Platform) {
     setPlatform(next);
     localStorage.setItem("rivals-platform", next);
-  }
-
-  function toggleEnhanced() {
-    setEnhanced((current) => {
-      const nextValue = !current;
-      let saved: Record<string, boolean> = {};
-      try { saved = JSON.parse(localStorage.getItem(enhancedPreferenceKey) || "{}"); } catch { /* Replace invalid storage. */ }
-      localStorage.setItem(enhancedPreferenceKey, JSON.stringify({ ...saved, [hero.id]: nextValue }));
-      return nextValue;
-    });
-    setShowEnhancedDiscovery(false);
   }
 
   const loadInsights = useCallback(async () => {
@@ -201,21 +180,24 @@ export default function HeroDetailClient({ hero, locale = "en", initialView }: {
     return id;
   }
 
-  function openVote(ability: TeamUpAbility) {
+  function openVote() {
     const savedRank = localStorage.getItem("rivals-vote-rank");
     const savedPlatform = localStorage.getItem("rivals-platform");
-    setPendingAbility(ability);
+    setPendingAbility(null);
     setVoteStatus("");
     setVoteCelebrating(false);
     setVoteRank(selectedRank === "All Ranks" ? (RANKS.includes(savedRank as PlayerRank) ? savedRank as PlayerRank : "") : selectedRank);
     setVotePlatform(savedPlatform === "PC" || savedPlatform === "Console" ? savedPlatform : platform);
+    voteDialog.current?.showModal();
   }
 
   async function submitVote() {
+    if (voteSaving || voteCelebrating) return;
     if (!pendingAbility || !voteRank || !votePlatform) {
       setVoteStatus("Choose your competitive rank and platform to continue.");
       return;
     }
+    setVoteSaving(true);
     setVoteStatus("Saving vote...");
     try {
       const response = await fetch("/api/votes", {
@@ -236,11 +218,13 @@ export default function HeroDetailClient({ hero, locale = "en", initialView }: {
       window.setTimeout(() => { setVoteCelebrating(false); setVoteStatus("Vote recorded. Thank you!"); }, 950);
     } catch (error) {
       setVoteStatus(error instanceof Error ? error.message : "Vote could not be saved. Please try again.");
+    } finally {
+      setVoteSaving(false);
     }
   }
 
   function continueToInsights() {
-    setPendingAbility(null);
+    voteDialog.current?.close();
     setInsightRank(voteRank);
     window.setTimeout(() => document.getElementById("hero-insights")?.scrollIntoView({ behavior: "smooth" }), 0);
   }
@@ -356,6 +340,9 @@ export default function HeroDetailClient({ hero, locale = "en", initialView }: {
               );
             })}
           </div>
+          <button className="detail-open-vote" type="button" aria-haspopup="dialog" onClick={openVote}>
+            {locale === "es" ? "Votar por un Team-Up" : "Vote for a Team-Up"}
+          </button>
           {featuredInsight && <blockquote className="featured-insight">
             <p>“{featuredInsight.body}”</p>
             <footer>— {featuredInsight.displayName}, {featuredInsight.rank || "Unranked"} · {featuredInsight.patch}</footer>
@@ -410,50 +397,30 @@ export default function HeroDetailClient({ hero, locale = "en", initialView }: {
             {locale === "es" ? `VER TODOS LOS HÉROES DEL ROL ${tx(hero.role).toUpperCase()}` : `VIEW ALL ${hero.role.toUpperCase()} HEROES`} <b>›</b>
           </a>
         </aside>
-
-        <div className="detail-section-heading teamup-heading">
-          <div><h2>{showingMatches ? (locale === "es" ? "Selección en partidas" : "Match pick rates") : (locale === "es" ? "Votos de Team-Up" : "Team-Up votes")}</h2></div>
-          <div className="detail-teamup-tools">
-            <p>{tx(selectedRank)}</p>
-            <div className="enhanced-cue-wrap">
-              <button className={`hero-toggle ${enhanced ? "is-on" : ""} ${showEnhancedDiscovery ? "is-discoverable" : ""}`} type="button" role="switch" aria-checked={enhanced} onClick={toggleEnhanced}><span className="hero-toggle-track"><span /></span><b>{enhanced ? `⚡ ${tx("ENHANCED ON")}` : tx("ENHANCED OFF")}</b></button>
-              {showEnhancedDiscovery && <span className="enhanced-tap-cue">{locale === "es" ? "TOCA PARA VER EL BONUS" : "TAP TO PREVIEW"} <b>⚡</b></span>}
-            </div>
-          </div>
-        </div>
-        <div className="detail-teamups">
-          {hero.teamUpAbilities.map((ability, index) => {
-            const displayAbility = localizedAbility(ability);
-            const anchor = heroByName.get(ability.anchorPartner.toLowerCase());
-            const score = scores?.[index];
-            const leads = primaryIndex === index;
-            return <article className={`${leads ? "is-leader" : ""} ${enhanced ? "is-enhanced" : ""}`} key={ability.id}>
-              {leads && <b className="detail-choice-badge">{leaderLabel}</b>}
-              <div className="detail-anchor"><img className={enhanced ? "is-animated" : ""} src={anchor ? `/${enhanced ? "lord-icons" : "heroes"}/${anchor.id}.webp` : `/${enhanced ? "lord-icons" : "heroes"}/hulk.webp`} alt="" /><span><small>{locale === "es" ? "ANCLA" : "ANCHOR"}</small><strong>{displayAbility.anchorPartner}</strong></span><em>{score === undefined ? "—" : score + "%"}</em></div>
-              <span className="ability-source-label">{locale === "es" ? "INFORMACIÓN DE LA HABILIDAD EN EL JUEGO" : "IN-GAME ABILITY INFORMATION"}</span><h3>{displayAbility.name}</h3><p>{displayAbility.baseDescription}</p>
-              {enhanced && <p className="enhanced-addon"><strong>⚡ {locale === "es" ? "MEJORADO:" : "ENHANCED:"}</strong> {displayAbility.enhancedDescription}</p>}
-              <button className="detail-vote-button" type="button" onClick={() => openVote(ability)}>{tx("VOTE FOR")} {displayAbility.anchorPartner.toUpperCase()} TEAM-UP <b>+</b></button>
-            </article>;
-          })}
-        </div>
       </section>
       <footer className="detail-legal-footer"><span>RIVALS TEAM-UPS // SEASON 11.5 // {platform.toUpperCase()}</span><nav className="legal-links"><a href="/season-11.5-team-up-changes">S11.5 CHANGES</a><a href="https://buymeacoffee.com/neckbearddt" target="_blank" rel="noreferrer">{locale === "es" ? "DONAR" : "DONATE"}</a><a href="https://www.tiktok.com/@rivalsteamups" target="_blank" rel="noreferrer" aria-label={locale === "es" ? "Rivals Team-Ups en TikTok" : "Rivals Team-Ups on TikTok"}>TikTok</a><a href="mailto:neckbearddev@gmail.com?subject=Rivals%20Team-Ups%20Feature%20Request">{locale === "es" ? "SOLICITAR FUNCIÓN" : "REQUEST FEATURE"}</a><a href={path("/about")}>{locale === "es" ? "ACERCA DE" : "ABOUT"}</a><a href="/contact">CONTACT</a><a href="/privacy-policy">PRIVACY</a></nav><a href="/">DIRECTORY</a></footer>
-      {pendingAbility && <div className="vote-modal-backdrop" role="presentation" onMouseDown={() => setPendingAbility(null)}>
-        <section className="vote-modal" role="dialog" aria-modal="true" aria-labelledby="detail-vote-title" onMouseDown={(event) => event.stopPropagation()}>
-          <button className="modal-close" type="button" onClick={() => setPendingAbility(null)} aria-label="Close vote dialog">×</button>
-          {voteCelebrating ? <div className="vote-counted-animation" role="status" aria-live="polite"><span className="vote-counted-ring"><b>✓</b></span><p className="eyebrow">{tx("VOTE LOCKED IN")}</p><h2 id="detail-vote-title">{tx("Vote counted")}</h2><p>{locale === "es" ? "Actualizando el meta de la comunidad..." : "Updating the community meta..."}</p></div> : voteStatus === "Vote recorded. Thank you!" ? <>
+      <dialog className="vote-modal detail-vote-dialog" ref={voteDialog} aria-labelledby="detail-vote-title" onCancel={(event) => { if (voteSaving || voteCelebrating) event.preventDefault(); }}>
+          <button className="modal-close" type="button" disabled={voteSaving || voteCelebrating} onClick={() => voteDialog.current?.close()} aria-label={locale === "es" ? "Cerrar votación" : "Close vote dialog"}>×</button>
+          {voteCelebrating ? <div className="vote-counted-animation" role="status" aria-live="polite"><span className="vote-counted-ring"><b>✓</b></span><p className="eyebrow">{tx("VOTE LOCKED IN")}</p><h2 id="detail-vote-title">{tx("Vote counted")}</h2><p>{locale === "es" ? "Actualizando el meta de la comunidad..." : "Updating the community meta..."}</p></div> : pendingAbility && voteStatus === "Vote recorded. Thank you!" ? <>
             <p className="eyebrow">{tx("VOTE RECORDED")}</p><h2 id="detail-vote-title">{locale === "es" ? "Añade contexto" : "Add your context"}</h2><p>{locale === "es" ? `Explica a otros jugadores de ${hero.name} por qué elegiste ${localizedAbility(pendingAbility).name}.` : <>Tell other {hero.name} players why you chose {pendingAbility.name}, or keep exploring this page.</>}</p>
             <div className="vote-summary"><span>{localizedHeroName(hero)}</span><strong>{localizedAbility(pendingAbility).name}</strong><small>{localizedAbility(pendingAbility).anchorPartner} TEAM-UP</small></div>
-            <div className="post-vote-actions detail-post-vote-actions"><button className="share-result-button" type="button" onClick={continueToInsights}><strong>{tx("ADD MY INSIGHT")}</strong><span>{locale === "es" ? "Explica tu voto a la comunidad." : "Explain your vote to the community."}</span><b>↓</b></button><button className="vote-more-button" type="button" onClick={() => setPendingAbility(null)}>{tx("CLOSE")}</button></div>
+            <div className="post-vote-actions detail-post-vote-actions"><button className="share-result-button" type="button" onClick={continueToInsights}><strong>{tx("ADD MY INSIGHT")}</strong><span>{locale === "es" ? "Explica tu voto a la comunidad." : "Explain your vote to the community."}</span><b>↓</b></button><button className="vote-more-button" type="button" onClick={() => voteDialog.current?.close()}>{tx("CLOSE")}</button></div>
           </> : <>
-            <p className="eyebrow">{tx("ONE LAST STEP")}</p><h2 id="detail-vote-title">{tx("What rank are you?")}</h2><p>{locale === "es" ? "Tu rango y plataforma ayudan a mantener los resultados útiles y comparables." : "Your rank and platform keep the community results useful and comparable."}</p>
-            <div className="vote-summary"><span>{localizedHeroName(hero)}</span><strong>{localizedAbility(pendingAbility).name}</strong><small>{localizedAbility(pendingAbility).anchorPartner} TEAM-UP</small></div>
-            <div className="modal-ranks">{RANKS.map((rank, index) => <button className={voteRank === rank ? "is-active" : ""} type="button" onClick={() => { setVoteRank(rank); setVoteStatus(""); }} key={rank}><img src={rankImages[rank]} alt="" /><i>{String(index + 1).padStart(2, "0")}</i><span>{tx(rank)}</span></button>)}</div>
-            <div className="modal-platforms" role="group" aria-label={locale === "es" ? "Selecciona tu plataforma" : "Select voting platform"}><span>{tx("YOUR PLATFORM")}</span><button className={votePlatform === "PC" ? "is-active" : ""} type="button" onClick={() => { setVotePlatform("PC"); setVoteStatus(""); }}>PC</button><button className={votePlatform === "Console" ? "is-active" : ""} type="button" onClick={() => { setVotePlatform("Console"); setVoteStatus(""); }}>{locale === "es" ? "CONSOLA" : "CONSOLE"}</button></div>
-            {voteStatus && <p className="vote-status" aria-live="polite">{voteStatus}</p>}<button className="submit-vote" type="button" onClick={() => void submitVote()} disabled={!voteRank || !votePlatform}>{tx("RECORD MY VOTE")} <b>→</b></button>
+            <h2 id="detail-vote-title">{locale === "es" ? "Elige un Team-Up" : "Choose a Team-Up"}</h2>
+            <div className="detail-vote-options" role="group" aria-labelledby="detail-vote-title">
+              {hero.teamUpAbilities.map((ability) => {
+                const displayAbility = localizedAbility(ability);
+                return <button key={ability.id} type="button" disabled={voteSaving} aria-pressed={pendingAbility?.id === ability.id} onClick={() => { setPendingAbility(ability); setVoteStatus(""); }}>
+                  <strong>{displayAbility.name}</strong>
+                  <span>{displayAbility.anchorPartner}</span>
+                </button>;
+              })}
+            </div>
+            <div className="modal-ranks" role="group" aria-label={tx("What rank are you?")}>{RANKS.map((rank, index) => <button className={voteRank === rank ? "is-active" : ""} type="button" disabled={voteSaving} aria-pressed={voteRank === rank} onClick={() => { setVoteRank(rank); setVoteStatus(""); }} key={rank}><img src={rankImages[rank]} alt="" /><i>{String(index + 1).padStart(2, "0")}</i><span>{tx(rank)}</span></button>)}</div>
+            <div className="modal-platforms" role="group" aria-label={locale === "es" ? "Selecciona tu plataforma" : "Select voting platform"}><span>{tx("YOUR PLATFORM")}</span><button className={votePlatform === "PC" ? "is-active" : ""} type="button" disabled={voteSaving} aria-pressed={votePlatform === "PC"} onClick={() => { setVotePlatform("PC"); setVoteStatus(""); }}>PC</button><button className={votePlatform === "Console" ? "is-active" : ""} type="button" disabled={voteSaving} aria-pressed={votePlatform === "Console"} onClick={() => { setVotePlatform("Console"); setVoteStatus(""); }}>{locale === "es" ? "CONSOLA" : "CONSOLE"}</button></div>
+            {voteStatus && <p className="vote-status" aria-live="polite">{voteStatus}</p>}<button className="submit-vote" type="button" onClick={() => void submitVote()} disabled={voteSaving || !pendingAbility || !voteRank || !votePlatform}>{tx("RECORD MY VOTE")} <b>→</b></button>
           </>}<small className="privacy-note">{locale === "es" ? "Un voto por héroe cada 24 horas. No se necesita una cuenta." : "One vote per hero every 24 hours. No account is required."}</small>
-        </section>
-      </div>}
+      </dialog>
     </main>
   );
 }

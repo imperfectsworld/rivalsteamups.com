@@ -73,7 +73,7 @@ const roleEditorial: Record<HeroRole, { en: { title: string; paragraphs: string[
 
 type PendingVote = { hero: Hero; ability: TeamUpAbility };
 const heroImage = (heroId: string) => `/heroes/${heroId}.webp`;
-const lordImage = (heroId: string) => heroId === "dracula" ? heroImage(heroId) : `/lord-icons/${heroId}.webp`;
+const lordImage = (heroId: string) => `/lord-icons/${heroId}.webp`;
 const roleImage = (role: HeroRole) => `/roles/${role.toLowerCase()}.webp`;
 const heroByName = new Map(heroData.heroes.map((hero) => [hero.name.toLowerCase(), hero]));
 heroByName.set("deadpool", heroData.heroes.find((hero) => hero.id === "deadpool-duelist")!);

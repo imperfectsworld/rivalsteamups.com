@@ -1960,6 +1960,20 @@ footer {
   font-variant-numeric: tabular-nums;
 }
 
+.detail-open-vote {
+  width: 100%;
+  max-width: 710px;
+  min-height: 44px;
+  margin-top: 8px;
+  padding: 8px 14px;
+  border: 1px solid var(--rank-accent);
+  border-radius: 10px;
+  background: var(--rank-accent);
+  color: #071018;
+  font: 750 14px var(--font-geist-sans);
+  cursor: pointer;
+}
+
 .featured-insight {
   max-width: 710px;
   margin: 14px 0 0;
@@ -3153,6 +3167,65 @@ footer a:hover {
   border: 1px solid var(--cyan);
   background: linear-gradient(135deg, rgba(67, 221, 255, .06), transparent 35%), #101722;
   box-shadow: 0 30px 90px rgba(0, 0, 0, .65), 0 0 24px rgba(67, 221, 255, .12);
+}
+
+.detail-vote-dialog {
+  position: fixed;
+  inset: 0;
+  width: min(610px, calc(100% - 24px));
+  height: fit-content;
+  max-height: calc(100dvh - 24px);
+  margin: auto;
+  padding: clamp(16px, 4vw, 28px);
+  border-radius: 16px;
+  color: var(--s105-text);
+}
+
+.detail-vote-dialog::backdrop {
+  background: rgba(3, 6, 10, .82);
+  backdrop-filter: blur(8px);
+}
+
+body:has(.detail-vote-dialog[open]) {
+  overflow: hidden;
+}
+
+.detail-vote-dialog h2 {
+  padding-inline-end: 28px;
+}
+
+.detail-vote-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin: 16px 0;
+}
+
+.detail-vote-options button {
+  display: grid;
+  align-content: center;
+  gap: 4px;
+  min-height: 52px;
+  padding: 10px;
+  border: 1px solid var(--s105-line);
+  border-radius: 10px;
+  background: #0d141e;
+  color: inherit;
+  font: inherit;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+  text-align: start;
+  cursor: pointer;
+}
+
+.detail-vote-options button span {
+  color: var(--s105-muted);
+  font-size: 12px;
+}
+
+.detail-vote-options button[aria-pressed="true"] {
+  border-color: var(--rank-accent);
+  background: color-mix(in srgb, var(--rank-accent) 15%, #0d141e);
 }
 
 .modal-close {
