@@ -1921,6 +1921,45 @@ footer {
   white-space: nowrap;
 }
 
+.detail-rank-shares {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  max-width: 710px;
+  margin-top: 8px;
+}
+
+.detail-rank-shares > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--s105-line);
+  border-radius: 10px;
+  background: #0d141e;
+}
+
+.detail-rank-shares > .is-leading {
+  border-color: color-mix(in srgb, var(--rank-accent) 55%, var(--s105-line));
+}
+
+.detail-rank-shares span {
+  color: var(--s105-text);
+  font-size: 13px;
+  font-weight: 650;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.detail-rank-shares strong {
+  color: var(--rank-accent);
+  font-size: clamp(17px, 3.2vw, 22px);
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
 .featured-insight {
   max-width: 710px;
   margin: 14px 0 0;

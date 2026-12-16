@@ -333,6 +333,17 @@ export default function HeroDetailClient({ hero, locale = "en", initialView }: {
           <div className="detail-rank-selector" role="group" aria-label={locale === "es" ? "Filtrar por rango" : "Filter by rank"}>
             {resultRanks.map((rank) => <button className={selectedRank === rank ? "is-active" : ""} aria-pressed={selectedRank === rank} type="button" onClick={() => setSelectedRank(rank)} key={rank}><img src={rank === "All Ranks" ? "/rivals-icon.ico" : rankImages[rank]} alt="" /><span>{rank === "All Ranks" ? tx("All") : tx(rank)}</span></button>)}
           </div>
+          <div className="detail-rank-shares" role="group" aria-label={locale === "es" ? "Porcentajes de Team-Up" : "Team-Up percentages"} aria-live="polite" aria-atomic="true">
+            {hero.teamUpAbilities.map((ability, index) => {
+              const score = scores?.[index];
+              return (
+                <div className={primaryIndex === index ? "is-leading" : undefined} key={ability.id}>
+                  <span>{localizedAbility(ability).name}</span>
+                  <strong>{score === undefined ? "—" : `${score}%`}</strong>
+                </div>
+              );
+            })}
+          </div>
           {featuredInsight && <blockquote className="featured-insight">
             <p>“{featuredInsight.body}”</p>
             <footer>— {featuredInsight.displayName}, {featuredInsight.rank || "Unranked"} · {featuredInsight.patch}</footer>
