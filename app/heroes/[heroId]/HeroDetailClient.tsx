@@ -329,6 +329,18 @@ export default function HeroDetailClient({ hero, locale = "en", initialView }: {
                 : `Rivals Data · ${locale === "es" ? "Temporada" : "Season"} ${matchSource.season}`}</small>}
               {!showingMatches && <small>{locale === "es" ? "Votos de la comunidad" : "Community votes"}</small>}
             </div>
+            <div className="detail-summary-filters">
+              <div className="detail-summary-filter" role="group" aria-labelledby="detail-platform-label">
+                <span id="detail-platform-label">{tx("PLATFORM DATA")}</span>
+                <button type="button" aria-pressed={platform === "PC"} onClick={() => choosePlatform("PC")}>PC</button>
+                <button type="button" aria-pressed={platform === "Console"} onClick={() => choosePlatform("Console")}>{locale === "es" ? "CONSOLA" : "CONSOLE"}</button>
+              </div>
+              {!showingMatches && <div className="detail-summary-filter" role="group" aria-labelledby="detail-window-label">
+                <span id="detail-window-label">{locale === "es" ? "PERÍODO DE VOTACIÓN" : "VOTE WINDOW"}</span>
+                <button type="button" aria-pressed={resultWindow === "all"} onClick={() => setResultWindow("all")}>{tx("ALL-TIME")}</button>
+                <button type="button" aria-pressed={resultWindow === "recent"} onClick={() => setResultWindow("recent")}>{tx("LAST 30 DAYS")}</button>
+              </div>}
+            </div>
           </div>
           <div className="detail-rank-selector" role="group" aria-label={locale === "es" ? "Filtrar por rango" : "Filter by rank"}>
             {resultRanks.map((rank) => <button className={selectedRank === rank ? "is-active" : ""} aria-pressed={selectedRank === rank} type="button" onClick={() => setSelectedRank(rank)} key={rank}><img src={rank === "All Ranks" ? "/rivals-icon.ico" : rankImages[rank]} alt="" /><span>{rank === "All Ranks" ? tx("All") : tx(rank)}</span></button>)}
@@ -356,38 +368,22 @@ export default function HeroDetailClient({ hero, locale = "en", initialView }: {
       </section>
 
       <section className="detail-content">
-        <div className="platform-toggle detail-platform-toggle" role="group" aria-label="Gaming platform"><span>{tx("PLATFORM DATA")}</span><button className={platform === "PC" ? "is-active" : ""} type="button" onClick={() => choosePlatform("PC")}>PC</button><button className={platform === "Console" ? "is-active" : ""} type="button" onClick={() => choosePlatform("Console")}>{locale === "es" ? "CONSOLA" : "CONSOLE"}</button></div>
-        {!showingMatches && <div className="platform-toggle detail-platform-toggle" role="group" aria-label={locale === "es" ? "Período de votación" : "Vote window"}>
-          <span>{locale === "es" ? "VOTOS" : "VOTE WINDOW"}</span>
-          <button type="button" className={resultWindow === "all" ? "is-active" : ""} aria-pressed={resultWindow === "all"} onClick={() => setResultWindow("all")}>{tx("ALL-TIME")}</button>
-          <button type="button" className={resultWindow === "recent" ? "is-active" : ""} aria-pressed={resultWindow === "recent"} onClick={() => setResultWindow("recent")}>{tx("LAST 30 DAYS")}</button>
-        </div>}
-        <div className="detail-section-heading teamup-heading">
-          <div><h2>{showingMatches ? (locale === "es" ? "Selección en partidas" : "Match pick rates") : (locale === "es" ? "Votos de Team-Up" : "Team-Up votes")}</h2></div>
-          <div className="detail-teamup-tools">
-            <p>{tx(selectedRank)}</p>
-            <div className="enhanced-cue-wrap">
-              <button className={`hero-toggle ${enhanced ? "is-on" : ""} ${showEnhancedDiscovery ? "is-discoverable" : ""}`} type="button" role="switch" aria-checked={enhanced} onClick={toggleEnhanced}><span className="hero-toggle-track"><span /></span><b>{enhanced ? `⚡ ${tx("ENHANCED ON")}` : tx("ENHANCED OFF")}</b></button>
-              {showEnhancedDiscovery && <span className="enhanced-tap-cue">{locale === "es" ? "TOCA PARA VER EL BONUS" : "TAP TO PREVIEW"} <b>⚡</b></span>}
-            </div>
+        <section className="insights-section" id="hero-insights">
+          <div className="detail-section-heading"><div><h2>{tx("Community insights")}</h2></div><p>{locale === "es" ? "Contexto por rango de los jugadores detrás de los votos." : "Ranked context from players behind the votes."}</p></div>
+          <div className="insight-composer">
+            <div><label>DISPLAY NAME <input value={insightName} maxLength={32} placeholder="Anonymous" onChange={(event) => setInsightName(event.target.value)} /></label><label>YOUR RANK <select value={insightRank} onChange={(event) => setInsightRank(event.target.value as PlayerRank | "")}><option value="">Not selected</option>{RANKS.map((rank) => <option value={rank} key={rank}>{rank}</option>)}</select></label></div>
+            <label>YOUR INSIGHT <textarea value={insightBody} maxLength={800} placeholder="Why do you prefer one Team-Up? Share useful matchup, composition, or rank-specific context…" onChange={(event) => setInsightBody(event.target.value)} /></label>
+            <button type="button" disabled={insightBody.trim().length < 8} onClick={() => void submitInsight()}>POST INSIGHT →</button>
+            {insightStatus && <p className="insight-status" aria-live="polite">{insightStatus}</p>}
           </div>
-        </div>
-        <div className="detail-teamups">
-          {hero.teamUpAbilities.map((ability, index) => {
-            const displayAbility = localizedAbility(ability);
-            const anchor = heroByName.get(ability.anchorPartner.toLowerCase());
-            const score = scores?.[index];
-            const leads = primaryIndex === index;
-            return <article className={`${leads ? "is-leader" : ""} ${enhanced ? "is-enhanced" : ""}`} key={ability.id}>
-              {leads && <b className="detail-choice-badge">{leaderLabel}</b>}
-              <div className="detail-anchor"><img className={enhanced ? "is-animated" : ""} src={anchor ? `/${enhanced ? "lord-icons" : "heroes"}/${anchor.id}.webp` : `/${enhanced ? "lord-icons" : "heroes"}/hulk.webp`} alt="" /><span><small>{locale === "es" ? "ANCLA" : "ANCHOR"}</small><strong>{displayAbility.anchorPartner}</strong></span><em>{score === undefined ? "—" : score + "%"}</em></div>
-              <span className="ability-source-label">{locale === "es" ? "INFORMACIÓN DE LA HABILIDAD EN EL JUEGO" : "IN-GAME ABILITY INFORMATION"}</span><h3>{displayAbility.name}</h3><p>{displayAbility.baseDescription}</p>
-              {enhanced && <p className="enhanced-addon"><strong>⚡ {locale === "es" ? "MEJORADO:" : "ENHANCED:"}</strong> {displayAbility.enhancedDescription}</p>}
-              <button className="detail-vote-button" type="button" onClick={() => openVote(ability)}>{tx("VOTE FOR")} {displayAbility.anchorPartner.toUpperCase()} TEAM-UP <b>+</b></button>
-            </article>;
-          })}
-        </div>
-
+          <div className="insight-list">
+            {insights.length ? insights.map((insight) => <article key={insight.id}>
+              <header><strong>{insight.displayName}</strong><span>{insight.rank || "Unranked"} · {insight.platform} · {insight.patch}</span></header>
+              <p>{insight.body}</p>
+              <footer><button type="button" onClick={() => void reactToInsight(insight.id, "react", 1)}>▲ UPVOTE</button><b>{insight.score}</b><button type="button" onClick={() => void reactToInsight(insight.id, "react", -1)}>▼ DOWNVOTE</button><button className="flag-insight" type="button" onClick={() => void reactToInsight(insight.id, "flag")}>FLAG</button></footer>
+            </article>) : <p className="empty-insights">No insights yet. Be the first to explain your vote.</p>}
+          </div>
+        </section>
 
         <aside className="role-discovery" aria-labelledby="role-discovery-title">
           <div className="role-discovery-heading">
@@ -415,22 +411,31 @@ export default function HeroDetailClient({ hero, locale = "en", initialView }: {
           </a>
         </aside>
 
-        <section className="insights-section" id="hero-insights">
-          <div className="detail-section-heading"><div><h2>{tx("Community insights")}</h2></div><p>{locale === "es" ? "Contexto por rango de los jugadores detrás de los votos." : "Ranked context from players behind the votes."}</p></div>
-          <div className="insight-composer">
-            <div><label>DISPLAY NAME <input value={insightName} maxLength={32} placeholder="Anonymous" onChange={(event) => setInsightName(event.target.value)} /></label><label>YOUR RANK <select value={insightRank} onChange={(event) => setInsightRank(event.target.value as PlayerRank | "")}><option value="">Not selected</option>{RANKS.map((rank) => <option value={rank} key={rank}>{rank}</option>)}</select></label></div>
-            <label>YOUR INSIGHT <textarea value={insightBody} maxLength={800} placeholder="Why do you prefer one Team-Up? Share useful matchup, composition, or rank-specific context…" onChange={(event) => setInsightBody(event.target.value)} /></label>
-            <button type="button" disabled={insightBody.trim().length < 8} onClick={() => void submitInsight()}>POST INSIGHT →</button>
-            {insightStatus && <p className="insight-status" aria-live="polite">{insightStatus}</p>}
+        <div className="detail-section-heading teamup-heading">
+          <div><h2>{showingMatches ? (locale === "es" ? "Selección en partidas" : "Match pick rates") : (locale === "es" ? "Votos de Team-Up" : "Team-Up votes")}</h2></div>
+          <div className="detail-teamup-tools">
+            <p>{tx(selectedRank)}</p>
+            <div className="enhanced-cue-wrap">
+              <button className={`hero-toggle ${enhanced ? "is-on" : ""} ${showEnhancedDiscovery ? "is-discoverable" : ""}`} type="button" role="switch" aria-checked={enhanced} onClick={toggleEnhanced}><span className="hero-toggle-track"><span /></span><b>{enhanced ? `⚡ ${tx("ENHANCED ON")}` : tx("ENHANCED OFF")}</b></button>
+              {showEnhancedDiscovery && <span className="enhanced-tap-cue">{locale === "es" ? "TOCA PARA VER EL BONUS" : "TAP TO PREVIEW"} <b>⚡</b></span>}
+            </div>
           </div>
-          <div className="insight-list">
-            {insights.length ? insights.map((insight) => <article key={insight.id}>
-              <header><strong>{insight.displayName}</strong><span>{insight.rank || "Unranked"} · {insight.platform} · {insight.patch}</span></header>
-              <p>{insight.body}</p>
-              <footer><button type="button" onClick={() => void reactToInsight(insight.id, "react", 1)}>▲ UPVOTE</button><b>{insight.score}</b><button type="button" onClick={() => void reactToInsight(insight.id, "react", -1)}>▼ DOWNVOTE</button><button className="flag-insight" type="button" onClick={() => void reactToInsight(insight.id, "flag")}>FLAG</button></footer>
-            </article>) : <p className="empty-insights">No insights yet. Be the first to explain your vote.</p>}
-          </div>
-        </section>
+        </div>
+        <div className="detail-teamups">
+          {hero.teamUpAbilities.map((ability, index) => {
+            const displayAbility = localizedAbility(ability);
+            const anchor = heroByName.get(ability.anchorPartner.toLowerCase());
+            const score = scores?.[index];
+            const leads = primaryIndex === index;
+            return <article className={`${leads ? "is-leader" : ""} ${enhanced ? "is-enhanced" : ""}`} key={ability.id}>
+              {leads && <b className="detail-choice-badge">{leaderLabel}</b>}
+              <div className="detail-anchor"><img className={enhanced ? "is-animated" : ""} src={anchor ? `/${enhanced ? "lord-icons" : "heroes"}/${anchor.id}.webp` : `/${enhanced ? "lord-icons" : "heroes"}/hulk.webp`} alt="" /><span><small>{locale === "es" ? "ANCLA" : "ANCHOR"}</small><strong>{displayAbility.anchorPartner}</strong></span><em>{score === undefined ? "—" : score + "%"}</em></div>
+              <span className="ability-source-label">{locale === "es" ? "INFORMACIÓN DE LA HABILIDAD EN EL JUEGO" : "IN-GAME ABILITY INFORMATION"}</span><h3>{displayAbility.name}</h3><p>{displayAbility.baseDescription}</p>
+              {enhanced && <p className="enhanced-addon"><strong>⚡ {locale === "es" ? "MEJORADO:" : "ENHANCED:"}</strong> {displayAbility.enhancedDescription}</p>}
+              <button className="detail-vote-button" type="button" onClick={() => openVote(ability)}>{tx("VOTE FOR")} {displayAbility.anchorPartner.toUpperCase()} TEAM-UP <b>+</b></button>
+            </article>;
+          })}
+        </div>
       </section>
       <footer className="detail-legal-footer"><span>RIVALS TEAM-UPS // SEASON 11.5 // {platform.toUpperCase()}</span><nav className="legal-links"><a href="/season-11.5-team-up-changes">S11.5 CHANGES</a><a href="https://buymeacoffee.com/neckbearddt" target="_blank" rel="noreferrer">{locale === "es" ? "DONAR" : "DONATE"}</a><a href="https://www.tiktok.com/@rivalsteamups" target="_blank" rel="noreferrer" aria-label={locale === "es" ? "Rivals Team-Ups en TikTok" : "Rivals Team-Ups on TikTok"}>TikTok</a><a href="mailto:neckbearddev@gmail.com?subject=Rivals%20Team-Ups%20Feature%20Request">{locale === "es" ? "SOLICITAR FUNCIÓN" : "REQUEST FEATURE"}</a><a href={path("/about")}>{locale === "es" ? "ACERCA DE" : "ABOUT"}</a><a href="/contact">CONTACT</a><a href="/privacy-policy">PRIVACY</a></nav><a href="/">DIRECTORY</a></footer>
       {pendingAbility && <div className="vote-modal-backdrop" role="presentation" onMouseDown={() => setPendingAbility(null)}>
